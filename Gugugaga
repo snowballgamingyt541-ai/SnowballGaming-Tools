@@ -255,14 +255,18 @@ local function getNear(pos, fld, map, body)
     return nO, nP, mD
 end
 
-local function runFarm(rt, o, p, flag, y, maxT, wt, side, chk)
-    local w = 0
-    while w < wt and getgenv()[flag] and o.Parent and gui.Parent do
+local function stickTo(rt, p, y, side, dur, flag, o)
+    local el = 0
+    while el < dur and getgenv()[flag] and o.Parent and gui.Parent do
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = side and CFrame.lookAt(p.Position + Vector3.new(0, 2, 2.5), p.Position) or CFrame.new(p.Position + Vector3.new(0, y, 0))
-        task.wait(0.1)
-        w += 0.1
+        task.wait(0.05)
+        el += 0.05
     end
+end
+
+local function runFarm(rt, o, p, flag, y, maxT, wt, side, chk)
+    stickTo(rt, p, y, side, wt, flag, o)
     local t = 0
     while o.Parent and getgenv()[flag] and gui.Parent and t < maxT do
         if chk and chk() then break end
@@ -273,7 +277,7 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, side, chk)
         rt.CFrame = side and CFrame.lookAt(p.Position + Vector3.new(0, 2, 2.5), p.Position) or CFrame.new(p.Position + Vector3.new(0, y, 0))
         cam.CFrame = side and CFrame.lookAt(p.Position + Vector3.new(3, 4, 3), p.Position) or CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
         clk()
-        task.wait(0.45)
+        stickTo(rt, p, y, side, 0.45, flag, o)
         t += 0.5
     end
 end
@@ -322,7 +326,7 @@ task.spawn(function()
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil
-                        runFarm(rt, o, p, "FarmMushy", isAlive and 8 or 6, isAlive and 25 or 15, isAlive and 0.35 or (d <= 35 and 0.6 or 0.7), false)
+                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false)
                         break
                     end
                 end
