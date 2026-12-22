@@ -165,19 +165,15 @@ local function getMushyList()
 end
 
 local function triggerTalk(rt)
-    -- 1. Ищем ProximityPrompt рядом с игроком (самый надёжный способ для Talk)
     for _, v in ipairs(workspace:GetDescendants()) do
         if v:IsA("ProximityPrompt") and v.Enabled then
             local p = v.Parent:IsA("BasePart") and v.Parent or v.Parent:FindFirstChildWhichIsA("BasePart", true)
-            if p and (p.Position - rt.Position).Magnitude < 25 then
-                if fireproximityprompt then
-                    fireproximityprompt(v)
-                    return true
-                end
+            if p and (p.Position - rt.Position).Magnitude < 25 and fireproximityprompt then
+                fireproximityprompt(v)
+                return true
             end
         end
     end
-    -- 2. Если это кнопка в PlayerGui или CoreGui — ищем и кликаем по ней
     local ins = GuiService:GetGuiInset()
     for _, rootGui in ipairs({player.PlayerGui, CoreGui}) do
         for _, v in ipairs(rootGui:GetDescendants()) do
@@ -190,7 +186,6 @@ local function triggerTalk(rt)
             end
         end
     end
-    -- 3. Резервное нажатие клавиши E
     VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
     task.wait(0.05)
     VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
@@ -206,27 +201,29 @@ local function talkToMushy(rt)
         clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + ins.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + ins.Y)
     end
 
-    for _ = 1, 2 do
+    for step = 1, 2 do
         if not (getgenv().FarmMushy and gui.Parent) then return end
-        rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(-305, 9.2, 617.1)
-        task.wait(0.3)
+        if step == 2 or (rt.Position - Vector3.new(-325.9, 9.2, 617.1)).Magnitude < 15 then
+            rt.AssemblyLinearVelocity = Vector3.zero
+            rt.CFrame = CFrame.new(-305, 9.2, 617.1)
+            task.wait(0.25)
+        end
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(-325.9, 9.2, 617.1)
-        task.wait(0.4)
+        task.wait(0.35)
 
         if dlg and not dlg.Visible then
             triggerTalk(rt)
-            task.wait(0.4)
+            task.wait(0.35)
         end
 
         local tries = 0
         while dlg and dlg.Visible and getgenv().FarmMushy and gui.Parent and tries < 15 do
             cGui(dlg)
-            task.wait(0.3)
+            task.wait(0.25)
             tries += 1
         end
-        task.wait(0.25)
+        task.wait(0.2)
         if #getMushyList() > 0 then break end
     end
 end
@@ -246,7 +243,8 @@ local function getNear(pos, fld, map, body)
         if map[o.Name] or map[o.Name:lower()] then
             local hm = o:FindFirstChildOfClass("Humanoid")
             if not hm or hm.Health > 0 then
-                local p = body and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
+                local useBody = body or (hm ~= nil)
+                local p = useBody and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o:FindFirstChild("UpperTorso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
                 if p then
                     local d = (p.Position - pos).Magnitude
                     if d < mD then mD, nO, nP = d, o, p end
@@ -322,7 +320,11 @@ task.spawn(function()
                     if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return getNear(rt.Position, fld, {["sir shark"] = true}, false) ~= nil end) break end
                 else
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false)
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, d <= 35 and 0.6 or 0.7, false) break end
+                    if o and p then
+                        local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil
+                        runFarm(rt, o, p, "FarmMushy", isAlive and 8 or 6, isAlive and 25 or 15, isAlive and 0.35 or (d <= 35 and 0.6 or 0.7), false)
+                        break
+                    end
                 end
             end
         end
