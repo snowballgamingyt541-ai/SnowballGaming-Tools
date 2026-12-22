@@ -15,6 +15,7 @@ getgenv().FarmCastleRaid = false
 getgenv().FarmMineRaid = false
 getgenv().FarmMushy = false
 getgenv().FarmUFO = false
+getgenv().SpinWheel = false
 getgenv().AntiAFK = false
 
 local function mk(cls, parent, props)
@@ -79,6 +80,7 @@ clsB.MouseButton1Click:Connect(function()
     getgenv().FarmMineRaid = false
     getgenv().FarmMushy = false
     getgenv().FarmUFO = false
+    getgenv().SpinWheel = false
     getgenv().AntiAFK = false
     if afkC then afkC:Disconnect() end
     gui:Destroy()
@@ -129,6 +131,7 @@ addTgl("penguins", "Auto Farm Penguins", function(v) getgenv().FarmPenguins = v;
 addTgl("castle", "Auto Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
 addTgl("mushy", "Auto Mushy Quests", function(v) getgenv().FarmMushy = v; if v then equip(); offOthers("mushy") end end)
 addTgl("ufo", "Auto Farm UFO", function(v) getgenv().FarmUFO = v; if v then equip() end end)
+addTgl("wheel", "Auto Spin Wheel", function(v) getgenv().SpinWheel = v end)
 addTgl("antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 
 afkC = player.Idled:Connect(function()
@@ -137,7 +140,6 @@ afkC = player.Idled:Connect(function()
         VirtualUser:ClickButton2(Vector2.new())
     end
 end)
-
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -170,8 +172,7 @@ local function getMushyList()
     return list
 end
 
-local function triggerTalk(rt)
-    local mushyPos = Vector3.new(-325.9, 9.2, 617.1)
+local function triggerPromptOrBtn(targetPos, wordFilter)
     local bestPrompt, bestDist = nil, 25
     for _, v in ipairs(workspace:GetDescendants()) do
         if v:IsA("ProximityPrompt") and v.Enabled then
@@ -179,7 +180,7 @@ local function triggerTalk(rt)
             if not (info:find("gem") or info:find("crystal") or info:find("collect") or info:find("pick")) then
                 local p = v.Parent:IsA("BasePart") and v.Parent or v.Parent:FindFirstChildWhichIsA("BasePart", true)
                 if p then
-                    local d = (p.Position - mushyPos).Magnitude
+                    local d = (p.Position - targetPos).Magnitude
                     if d < bestDist then
                         bestDist, bestPrompt = d, v
                     end
@@ -198,7 +199,7 @@ local function triggerTalk(rt)
             if v:IsA("GuiButton") and v.Visible and v.AbsoluteSize.X > 10 and not v:IsDescendantOf(gui) then
                 local lbl = v:IsA("TextButton") and v.Text or (v:FindFirstChildWhichIsA("TextLabel", true) and v:FindFirstChildWhichIsA("TextLabel", true).Text or "")
                 local l = lbl:lower()
-                if l:find("talk") and not l:find("gem") then
+                if l:find(wordFilter) and not l:find("gem") then
                     clk(v.AbsolutePosition.X + v.AbsoluteSize.X / 2 + ins.X, v.AbsolutePosition.Y + v.AbsoluteSize.Y / 2 + ins.Y)
                     return true
                 end
@@ -229,7 +230,7 @@ local function talkToMushy(rt)
         task.wait(0.35)
 
         if dlg and not dlg.Visible then
-            triggerTalk(rt)
+            triggerPromptOrBtn(Vector3.new(-325.9, 9.2, 617.1), "talk")
             task.wait(0.35)
         end
 
@@ -244,6 +245,43 @@ local function talkToMushy(rt)
     end
 end
 
+local lastWheelSpin = 0
+local function wheelReady()
+    if not getgenv().SpinWheel or getgenv().FarmCastleRaid or getgenv().FarmMineRaid then return false end
+    if tick() - lastWheelSpin < 15 then return false end
+    local lw = workspace:FindFirstChild("LuckyWheel")
+    if not lw then return false end
+    local st = lw:FindFirstChild("SpinningText")
+    if st then
+        for _, v in ipairs(st:GetDescendants()) do
+            if v:IsA("TextLabel") and v.Text ~= "" then
+                local t = v.Text:lower()
+                if t:find("%d+:%d+") then return false end
+                if t:find("ready") or t:find("free") or t:find("spin") then return true end
+            end
+        end
+    end
+    local pr = lw:FindFirstChildWhichIsA("ProximityPrompt", true)
+    return pr ~= nil and pr.Enabled
+end
+
+local function doSpinWheel(rt)
+    local lw = workspace:FindFirstChild("LuckyWheel")
+    if not lw then return end
+    local base = lw:FindFirstChild("SpinningText") or lw:FindFirstChild("MainPart") or lw:FindFirstChildWhichIsA("BasePart", true)
+    if not base then return end
+    local targetPos = base.Position + Vector3.new(0, 3, 5)
+    rt.AssemblyLinearVelocity = Vector3.zero
+    rt.CFrame = CFrame.new(targetPos + Vector3.new(0, 0, 12))
+    task.wait(0.2)
+    rt.AssemblyLinearVelocity = Vector3.zero
+    rt.CFrame = CFrame.lookAt(targetPos, base.Position)
+    task.wait(0.35)
+    triggerPromptOrBtn(base.Position, "spin")
+    task.wait(0.4)
+    lastWheelSpin = tick()
+end
+
 local function getSpawn()
     local sp = workspace:FindFirstChildOfClass("SpawnLocation", true)
     if sp then return sp.Position + Vector3.new(0, 5, 0) end
@@ -252,7 +290,6 @@ local function getSpawn()
     end
     return Vector3.new(0, 10, 0)
 end
-
 local function getVisualPos(o, p, useVis)
     if useVis and o:IsA("Model") then
         local sum, cnt = Vector3.zero, 0
@@ -328,6 +365,10 @@ local function ufoReady(fld)
     return o ~= nil and p ~= nil
 end
 
+local function anyEvent(fld)
+    return wheelReady() or ufoReady(fld)
+end
+
 task.spawn(function()
     while gui.Parent and task.wait(0.1) do
         local ch = player.Character
@@ -335,7 +376,9 @@ task.spawn(function()
         if not (rt and hm and hm.Health > 0 and fld) then continue end
         if getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmCastleRaid or getgenv().FarmMineRaid or getgenv().FarmMushy or getgenv().FarmUFO then equip() end
 
-        if ufoReady(fld) then
+        if wheelReady() then
+            doSpinWheel(rt)
+        elseif ufoReady(fld) then
             local o, p = getNear(rt.Position, fld, {UFO = true}, false, true)
             if o and p then
                 local inAntarctica = getgenv().FarmIce or getgenv().FarmPenguins
@@ -348,12 +391,12 @@ task.spawn(function()
                     end
                 end
                 if getgenv().FarmUFO and o.Parent and gui.Parent then
-                    runFarm(rt, o, p, "FarmUFO", 9, 60, 0.4, false, nil, true)
+                    runFarm(rt, o, p, "FarmUFO", 9, 60, 0.4, false, function() return wheelReady() end, true)
                 end
             end
         elseif getgenv().FarmIce then
             local o, p, d = getNear(rt.Position, fld, {["Ice Blocks"] = true}, false)
-            if o and p then runFarm(rt, o, p, "FarmIce", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return ufoReady(fld) end) end
+            if o and p then runFarm(rt, o, p, "FarmIce", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return anyEvent(fld) end) end
         elseif getgenv().FarmPenguins then
             local o, p = getNear(rt.Position, fld, {["THE Penguin"] = true}, false)
             local isP = true
@@ -363,7 +406,7 @@ task.spawn(function()
                 rt.CFrame = CFrame.new(getSpawn())
                 task.wait(0.15)
                 runFarm(rt, o, p, "FarmPenguins", 8, isP and 20 or 30, 0.4, false, function()
-                    if ufoReady(fld) then return true end
+                    if anyEvent(fld) then return true end
                     return not isP and getNear(rt.Position, fld, {["THE Penguin"] = true}, false) ~= nil
                 end)
             end
@@ -377,14 +420,14 @@ task.spawn(function()
                 local lnm = nm:lower():gsub("s$", "")
                 if lnm == "shark tooth" then
                     local o, p, d = getNear(rt.Position, fld, {["sir shark"] = true}, false)
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, false, function() return ufoReady(fld) end) break end
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, false, function() return anyEvent(fld) end) break end
                     o, p, d = getNear(rt.Position, fld, {["shark figure"] = true}, false)
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return ufoReady(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false) ~= nil end) break end
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return anyEvent(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false) ~= nil end) break end
                 else
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil
-                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false, function() return ufoReady(fld) end, isAlive)
+                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false, function() return anyEvent(fld) end, isAlive)
                         break
                     end
                 end
@@ -392,4 +435,3 @@ task.spawn(function()
         end
     end
 end)
-
