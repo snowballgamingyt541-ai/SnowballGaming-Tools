@@ -107,19 +107,38 @@ local function createToggle(id, text, defaultState, callback)
     end)
 end
 
+-- Функция авто-экипировки палки в руку
+local function equipWand()
+    local char = game.Players.LocalPlayer.Character
+    if not char then return end
+    if not char:FindFirstChildOfClass("Tool") then
+        local tool = game.Players.LocalPlayer.Backpack:FindFirstChildOfClass("Tool")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if tool and hum then
+            hum:EquipTool(tool)
+        end
+    end
+end
+
 createToggle("ice", "Auto Farm Ice", false, function(val)
     getgenv().FarmIce = val
-    if val and toggles["penguins"] then
-        getgenv().FarmPenguins = false
-        toggles["penguins"](false)
+    if val then
+        equipWand()
+        if toggles["penguins"] then
+            getgenv().FarmPenguins = false
+            toggles["penguins"](false)
+        end
     end
 end)
 
 createToggle("penguins", "Auto Farm Penguins", false, function(val)
     getgenv().FarmPenguins = val
-    if val and toggles["ice"] then
-        getgenv().FarmIce = false
-        toggles["ice"](false)
+    if val then
+        equipWand()
+        if toggles["ice"] then
+            getgenv().FarmIce = false
+            toggles["ice"](false)
+        end
     end
 end)
 
@@ -157,9 +176,15 @@ end
 
 task.spawn(function()
     while gui.Parent and task.wait(0.1) do
-        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        local char = player.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
         local folder = workspace:FindFirstChild("Objects")
-        if not (root and folder) then continue end
+        if not (root and hum and hum.Health > 0 and folder) then continue end
+
+        if getgenv().FarmIce or getgenv().FarmPenguins then
+            equipWand()
+        end
 
         -- Фарм льда
         if getgenv().FarmIce then
@@ -177,6 +202,7 @@ task.spawn(function()
 
             local t = 0
             while obj.Parent and getgenv().FarmIce and gui.Parent and t < 15 do
+                equipWand()
                 root.CFrame = CFrame.new(part.Position + Vector3.new(0, 6, 0))
                 cam.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 8, 0), part.Position)
                 local c = cam.ViewportSize / 2
@@ -215,8 +241,9 @@ task.spawn(function()
             local maxTime = isPenguin and 10 or 15
             while obj.Parent and getgenv().FarmPenguins and gui.Parent and t < maxTime do
                 if not isPenguin and getNearestTarget(root.Position, folder, "THE Penguin") then break end
-                local hum = obj:FindFirstChildOfClass("Humanoid")
-                if hum and hum.Health <= 0 then break end
+                local targetHum = obj:FindFirstChildOfClass("Humanoid")
+                if targetHum and targetHum.Health <= 0 then break end
+                equipWand()
                 root.CFrame = CFrame.new(part.Position + Vector3.new(0, 8, 0))
                 cam.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 8, 0), part.Position)
                 local c = cam.ViewportSize / 2
