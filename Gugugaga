@@ -17,6 +17,7 @@ getgenv().FarmMushy = false
 getgenv().FarmUFO = false
 getgenv().SpinWheel = false
 getgenv().AntiAFK = false
+local nextWheelCheck = 0
 
 local function mk(cls, parent, props)
     local obj = Instance.new(cls, parent)
@@ -131,7 +132,7 @@ addTgl("penguins", "Auto Farm Penguins", function(v) getgenv().FarmPenguins = v;
 addTgl("castle", "Auto Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
 addTgl("mushy", "Auto Mushy Quests", function(v) getgenv().FarmMushy = v; if v then equip(); offOthers("mushy") end end)
 addTgl("ufo", "Auto Farm UFO", function(v) getgenv().FarmUFO = v; if v then equip() end end)
-addTgl("wheel", "Auto Spin Wheel", function(v) getgenv().SpinWheel = v end)
+addTgl("wheel", "Auto Spin Wheel", function(v) getgenv().SpinWheel = v; if v then nextWheelCheck = 0 end end)
 addTgl("antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 
 afkC = player.Idled:Connect(function()
@@ -149,6 +150,26 @@ local function clk(x, y)
     VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
     task.wait(0.05)
     VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
+end
+
+local function clickGuiObj(o)
+    local ins = GuiService:GetGuiInset()
+    clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + ins.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + ins.Y)
+end
+
+local function clickInteractWord(wordFilter)
+    local mUI = player.PlayerGui:FindFirstChild("MainUI")
+    local inter = mUI and mUI:FindFirstChild("TopSide") and mUI.TopSide:FindFirstChild("Interact")
+    if inter and inter.Visible then
+        local cnt = inter:FindFirstChild("CONTAINER")
+        local ic = cnt and cnt:FindFirstChild("Icon")
+        if ic and ic:IsA("TextLabel") and ic.Text:lower():find(wordFilter) then
+            local btn = cnt:FindFirstChildWhichIsA("GuiButton") or cnt
+            clickGuiObj(btn)
+            return true
+        end
+    end
+    return false
 end
 
 local function getMushyList()
@@ -172,51 +193,10 @@ local function getMushyList()
     return list
 end
 
-local function triggerPromptOrBtn(targetPos, wordFilter)
-    local bestPrompt, bestDist = nil, 25
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("ProximityPrompt") and v.Enabled then
-            local info = (v.ActionText .. " " .. v.ObjectText .. " " .. v.Parent.Name):lower()
-            if not (info:find("gem") or info:find("crystal") or info:find("collect") or info:find("pick")) then
-                local p = v.Parent:IsA("BasePart") and v.Parent or v.Parent:FindFirstChildWhichIsA("BasePart", true)
-                if p then
-                    local d = (p.Position - targetPos).Magnitude
-                    if d < bestDist then
-                        bestDist, bestPrompt = d, v
-                    end
-                end
-            end
-        end
-    end
-    if bestPrompt and fireproximityprompt then
-        fireproximityprompt(bestPrompt)
-        return true
-    end
-
-    local ins = GuiService:GetGuiInset()
-    for _, rootGui in ipairs({player.PlayerGui, CoreGui}) do
-        for _, v in ipairs(rootGui:GetDescendants()) do
-            if v:IsA("GuiButton") and v.Visible and v.AbsoluteSize.X > 10 and not v:IsDescendantOf(gui) then
-                local lbl = v:IsA("TextButton") and v.Text or (v:FindFirstChildWhichIsA("TextLabel", true) and v:FindFirstChildWhichIsA("TextLabel", true).Text or "")
-                local l = lbl:lower()
-                if l:find(wordFilter) and not l:find("gem") then
-                    clk(v.AbsolutePosition.X + v.AbsoluteSize.X / 2 + ins.X, v.AbsolutePosition.Y + v.AbsoluteSize.Y / 2 + ins.Y)
-                    return true
-                end
-            end
-        end
-    end
-    return false
-end
-
 local function talkToMushy(rt)
     local mUI = player.PlayerGui:FindFirstChild("MainUI")
     if not mUI then return end
     local dlg = mUI:FindFirstChild("BottomSide") and mUI.BottomSide:FindFirstChild("Dialog")
-    local ins = GuiService:GetGuiInset()
-    local function cGui(o)
-        clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + ins.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + ins.Y)
-    end
 
     for step = 1, 2 do
         if not (getgenv().FarmMushy and gui.Parent) then return end
@@ -230,13 +210,13 @@ local function talkToMushy(rt)
         task.wait(0.35)
 
         if dlg and not dlg.Visible then
-            triggerPromptOrBtn(Vector3.new(-325.9, 9.2, 617.1), "talk")
+            clickInteractWord("talk")
             task.wait(0.35)
         end
 
         local tries = 0
         while dlg and dlg.Visible and getgenv().FarmMushy and gui.Parent and tries < 15 do
-            cGui(dlg)
+            clickGuiObj(dlg)
             task.wait(0.25)
             tries += 1
         end
@@ -245,41 +225,34 @@ local function talkToMushy(rt)
     end
 end
 
-local lastWheelSpin = 0
 local function wheelReady()
     if not getgenv().SpinWheel or getgenv().FarmCastleRaid or getgenv().FarmMineRaid then return false end
-    if tick() - lastWheelSpin < 15 then return false end
-    local lw = workspace:FindFirstChild("LuckyWheel")
-    if not lw then return false end
-    local st = lw:FindFirstChild("SpinningText")
-    if st then
-        for _, v in ipairs(st:GetDescendants()) do
-            if v:IsA("TextLabel") and v.Text ~= "" then
-                local t = v.Text:lower()
-                if t:find("%d+:%d+") then return false end
-                if t:find("ready") or t:find("free") or t:find("spin") then return true end
-            end
-        end
-    end
-    local pr = lw:FindFirstChildWhichIsA("ProximityPrompt", true)
-    return pr ~= nil and pr.Enabled
+    return tick() >= nextWheelCheck
 end
 
 local function doSpinWheel(rt)
     local lw = workspace:FindFirstChild("LuckyWheel")
-    if not lw then return end
-    local base = lw:FindFirstChild("SpinningText") or lw:FindFirstChild("MainPart") or lw:FindFirstChildWhichIsA("BasePart", true)
-    if not base then return end
-    local targetPos = base.Position + Vector3.new(0, 3, 5)
+    local zone = lw and lw:FindFirstChild("ZONE")
+    local targetPos = zone and zone.Position or Vector3.new(-40.7, 10.6, 266.6)
+
+    if (rt.Position - targetPos).Magnitude < 15 then
+        rt.AssemblyLinearVelocity = Vector3.zero
+        rt.CFrame = CFrame.new(targetPos + Vector3.new(18, 0, 0))
+        task.wait(0.2)
+    end
     rt.AssemblyLinearVelocity = Vector3.zero
-    rt.CFrame = CFrame.new(targetPos + Vector3.new(0, 0, 12))
-    task.wait(0.2)
-    rt.AssemblyLinearVelocity = Vector3.zero
-    rt.CFrame = CFrame.lookAt(targetPos, base.Position)
-    task.wait(0.35)
-    triggerPromptOrBtn(base.Position, "spin")
+    rt.CFrame = CFrame.new(targetPos)
     task.wait(0.4)
-    lastWheelSpin = tick()
+
+    if clickInteractWord("spin") then
+        VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+        task.wait(0.05)
+        VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+        task.wait(0.3)
+        nextWheelCheck = tick() + 1812
+    else
+        nextWheelCheck = tick() + 60
+    end
 end
 
 local function getSpawn()
