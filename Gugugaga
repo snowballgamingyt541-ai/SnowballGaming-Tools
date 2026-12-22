@@ -24,7 +24,7 @@ mk("UIListLayout", box, {Padding = UDim.new(0, 6)})
 
 local min, afkC = false, nil
 minB.MouseButton1Click:Connect(function() min = not min; box.Visible = not min; main.Size = min and UDim2.new(0, 240, 0, 36) or UDim2.new(0, 240, 0, 224); minB.Text = min and "+" or "—" end)
-clsB.MouseButton1Click:Connect(function() getgenv().FarmIce, getgenv().FarmPenguins, getgenv().FarmCastleRaid, getgenv().AntiAFK = false, false, false, false; cam.CameraType = Enum.CameraType.Custom; if afkC then afkC:Disconnect() end; gui:Destroy() end)
+clsB.MouseButton1Click:Connect(function() getgenv().FarmIce, getgenv().FarmPenguins, getgenv().FarmCastleRaid, getgenv().AntiAFK = false, false, false, false; if afkC then afkC:Disconnect() end; gui:Destroy() end)
 
 local tgl = {}
 local function addTgl(id, txt, cb)
@@ -48,9 +48,9 @@ local function offOthers(act)
     end
 end
 
-addTgl("ice", "Auto Farm Ice", function(v) getgenv().FarmIce = v; if v then cam.CameraType = Enum.CameraType.Custom; equip(); offOthers("ice") end end)
-addTgl("penguins", "Auto Farm Penguins", function(v) getgenv().FarmPenguins = v; if v then cam.CameraType = Enum.CameraType.Custom; equip(); offOthers("penguins") end end)
-addTgl("castle", "Auto Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") else cam.CameraType = Enum.CameraType.Custom end end)
+addTgl("ice", "Auto Farm Ice", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
+addTgl("penguins", "Auto Farm Penguins", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
+addTgl("castle", "Auto Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
 addTgl("antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 afkC = player.Idled:Connect(function() if getgenv().AntiAFK then VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end end)
 
@@ -77,6 +77,7 @@ end
 
 local function clk()
     local c = cam.ViewportSize / 2
+    VIM:SendMouseMoveEvent(c.X, c.Y, game)
     VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, game, 1); task.wait(0.05); VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, game, 1)
 end
 
@@ -117,20 +118,14 @@ task.spawn(function()
             end
         elseif getgenv().FarmCastleRaid then
             local o, p = getNear(rt.Position, fld, mobs, true)
-            if not (o and p) then cam.CameraType = Enum.CameraType.Custom; continue end
-            cam.CameraType = Enum.CameraType.Scriptable
+            if not (o and p) then continue end
             local w = 0
-            while w < 0.25 and getgenv().FarmCastleRaid and o.Parent and gui.Parent do
-                rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 6, 3))
-                cam.CFrame = CFrame.lookAt(p.Position + Vector3.new(0, 8, 4.5), p.Position); task.wait(0.05); w += 0.05
-            end
+            while w < 0.25 and getgenv().FarmCastleRaid and o.Parent and gui.Parent do rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.lookAt(p.Position + Vector3.new(0, 2, 2.5), p.Position); task.wait(0.05); w += 0.05 end
             local t = 0
             while o.Parent and getgenv().FarmCastleRaid and gui.Parent and t < 30 do
                 local th = o:FindFirstChildOfClass("Humanoid"); if th and th.Health <= 0 then break end
-                equip(); rt.AssemblyLinearVelocity = Vector3.zero
-                rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 6, 3))
-                cam.CFrame = CFrame.lookAt(p.Position + Vector3.new(0, 8, 4.5), p.Position)
-                clk(); task.wait(0.45); t += 0.5
+                equip(); rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.lookAt(p.Position + Vector3.new(0, 2, 2.5), p.Position)
+                cam.CFrame = CFrame.lookAt(p.Position + Vector3.new(3, 4, 3), p.Position); clk(); task.wait(0.45); t += 0.5
             end
         end
     end
