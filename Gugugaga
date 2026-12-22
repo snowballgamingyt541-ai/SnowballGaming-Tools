@@ -2,181 +2,131 @@ local CoreGui, VirtualUser, VIM = game:GetService("CoreGui"), game:GetService("V
 local player, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 if CoreGui:FindFirstChild("SnowballGamingTools") then CoreGui.SnowballGamingTools:Destroy() end
 
-getgenv().FarmIce, getgenv().FarmPenguins, getgenv().AntiAFK = false, false, false
+getgenv().FarmIce, getgenv().FarmPenguins, getgenv().FarmCastleRaid, getgenv().AntiAFK = false, false, false, false
 
-local function mk(cls, p, props)
-    local o = Instance.new(cls, p)
-    for k, v in pairs(props) do o[k] = v end
-    return o
-end
-
+local function mk(c, p, t) local o = Instance.new(c, p) for k, v in pairs(t) do o[k] = v end return o end
 local gui = mk("ScreenGui", CoreGui, {Name = "SnowballGamingTools", ResetOnSpawn = false})
-local main = mk("Frame", gui, {Size = UDim2.new(0, 240, 0, 180), Position = UDim2.new(0, 15, 0.5, -90), BackgroundColor3 = Color3.fromRGB(22, 24, 30), BorderSizePixel = 0, Active = true, Draggable = true})
+local main = mk("Frame", gui, {Size = UDim2.new(0, 240, 0, 224), Position = UDim2.new(0, 15, 0.5, -112), BackgroundColor3 = Color3.fromRGB(22, 24, 30), BorderSizePixel = 0, Active = true, Draggable = true})
 mk("UICorner", main, {CornerRadius = UDim.new(0, 10)})
 mk("UIStroke", main, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1.5})
 
-local header = mk("Frame", main, {Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(30, 33, 42), BorderSizePixel = 0})
-mk("UICorner", header, {CornerRadius = UDim.new(0, 10)})
-mk("TextLabel", header, {Size = UDim2.new(1, -68, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming Tools", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left})
+local hdr = mk("Frame", main, {Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(30, 33, 42), BorderSizePixel = 0})
+mk("UICorner", hdr, {CornerRadius = UDim.new(0, 10)})
+mk("TextLabel", hdr, {Size = UDim2.new(1, -68, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming Tools", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left})
 
-local minBtn = mk("TextButton", header, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -58, 0, 5), BackgroundColor3 = Color3.fromRGB(45, 49, 62), Text = "—", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13})
-mk("UICorner", minBtn, {CornerRadius = UDim.new(0, 6)})
-local closeBtn = mk("TextButton", header, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -28, 0, 5), BackgroundColor3 = Color3.fromRGB(192, 57, 43), Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13})
-mk("UICorner", closeBtn, {CornerRadius = UDim.new(0, 6)})
+local minB = mk("TextButton", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -58, 0, 5), BackgroundColor3 = Color3.fromRGB(45, 49, 62), Text = "—", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13})
+mk("UICorner", minB, {CornerRadius = UDim.new(0, 6)})
+local clsB = mk("TextButton", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -28, 0, 5), BackgroundColor3 = Color3.fromRGB(192, 57, 43), Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13})
+mk("UICorner", clsB, {CornerRadius = UDim.new(0, 6)})
 
-local container = mk("ScrollingFrame", main, {Size = UDim2.new(1, -16, 1, -44), Position = UDim2.new(0, 8, 0, 40), BackgroundTransparency = 1, ScrollBarThickness = 3, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y})
-mk("UIListLayout", container, {Padding = UDim.new(0, 6)})
+local box = mk("ScrollingFrame", main, {Size = UDim2.new(1, -16, 1, -44), Position = UDim2.new(0, 8, 0, 40), BackgroundTransparency = 1, ScrollBarThickness = 3, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y})
+mk("UIListLayout", box, {Padding = UDim.new(0, 6)})
 
-local minimized, afkConnection = false, nil
-minBtn.MouseButton1Click:Connect(function()
-    minimized = not minimized
-    container.Visible = not minimized
-    main.Size = minimized and UDim2.new(0, 240, 0, 36) or UDim2.new(0, 240, 0, 180)
-    minBtn.Text = minimized and "+" or "—"
-end)
+local min, afkC = false, nil
+minB.MouseButton1Click:Connect(function() min = not min; box.Visible = not min; main.Size = min and UDim2.new(0, 240, 0, 36) or UDim2.new(0, 240, 0, 224); minB.Text = min and "+" or "—" end)
+clsB.MouseButton1Click:Connect(function() getgenv().FarmIce, getgenv().FarmPenguins, getgenv().FarmCastleRaid, getgenv().AntiAFK = false, false, false, false; if afkC then afkC:Disconnect() end; gui:Destroy() end)
 
-closeBtn.MouseButton1Click:Connect(function()
-    getgenv().FarmIce, getgenv().FarmPenguins, getgenv().AntiAFK = false, false, false
-    if afkConnection then afkConnection:Disconnect() end
-    gui:Destroy()
-end)
+local tgl = {}
+local function addTgl(id, txt, cb)
+    local st = false
+    local b = mk("TextButton", box, {Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = Color3.fromRGB(36, 40, 50), TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamSemibold, TextSize = 13, Text = txt .. ": OFF", BorderSizePixel = 0})
+    mk("UICorner", b, {CornerRadius = UDim.new(0, 8)})
+    local function set(s) st = s; b.Text = txt .. (st and ": ON" or ": OFF"); b.BackgroundColor3 = st and Color3.fromRGB(39, 174, 96) or Color3.fromRGB(36, 40, 50); cb(st) end
+    tgl[id] = set; b.MouseButton1Click:Connect(function() set(not st) end)
+end
 
-local toggles = {}
-local function createToggle(id, text, defaultState, callback)
-    local state = defaultState
-    local btn = mk("TextButton", container, {Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = state and Color3.fromRGB(39, 174, 96) or Color3.fromRGB(36, 40, 50), TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamSemibold, TextSize = 13, Text = text .. (state and ": ON" or ": OFF"), BorderSizePixel = 0})
-    mk("UICorner", btn, {CornerRadius = UDim.new(0, 8)})
-    local function setState(newState)
-        state = newState
-        btn.Text = text .. (state and ": ON" or ": OFF")
-        btn.BackgroundColor3 = state and Color3.fromRGB(39, 174, 96) or Color3.fromRGB(36, 40, 50)
-        callback(state)
+local function equip()
+    local ch = player.Character
+    if not ch or ch:FindFirstChildOfClass("Tool") then return end
+    local tl, hm = player.Backpack:FindFirstChildOfClass("Tool"), ch:FindFirstChildOfClass("Humanoid")
+    if tl and hm then hm:EquipTool(tl) end
+end
+
+local function offOthers(act)
+    for id, var in pairs({ice = "FarmIce", penguins = "FarmPenguins", castle = "FarmCastleRaid"}) do
+        if id ~= act and tgl[id] and getgenv()[var] then getgenv()[var] = false; tgl[id](false) end
     end
-    toggles[id] = setState
-    btn.MouseButton1Click:Connect(function() setState(not state) end)
 end
 
-local function equipWand()
-    local char = player.Character
-    if not char or char:FindFirstChildOfClass("Tool") then return end
-    local tool, hum = player.Backpack:FindFirstChildOfClass("Tool"), char:FindFirstChildOfClass("Humanoid")
-    if tool and hum then hum:EquipTool(tool) end
-end
+addTgl("ice", "Auto Farm Ice", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
+addTgl("penguins", "Auto Farm Penguins", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
+addTgl("castle", "Auto Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
+addTgl("antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
+afkC = player.Idled:Connect(function() if getgenv().AntiAFK then VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end end)
 
-createToggle("ice", "Auto Farm Ice", false, function(val)
-    getgenv().FarmIce = val
-    if val then equipWand(); if toggles["penguins"] then getgenv().FarmPenguins = false; toggles["penguins"](false) end end
-end)
-
-createToggle("penguins", "Auto Farm Penguins", false, function(val)
-    getgenv().FarmPenguins = val
-    if val then equipWand(); if toggles["ice"] then getgenv().FarmIce = false; toggles["ice"](false) end end
-end)
-
-createToggle("antiafk", "Anti-AFK", false, function(val) getgenv().AntiAFK = val end)
-
-afkConnection = player.Idled:Connect(function()
-    if getgenv().AntiAFK then VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end
-end)
-
-local function getSpawnPos()
+local function getSpawn()
     local sp = workspace:FindFirstChildOfClass("SpawnLocation", true)
     if sp then return sp.Position + Vector3.new(0, 5, 0) end
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("BasePart") and v.Name:lower():find("spawn") then return v.Position + Vector3.new(0, 5, 0) end
-    end
+    for _, v in ipairs(workspace:GetDescendants()) do if v:IsA("BasePart") and v.Name:lower():find("spawn") then return v.Position + Vector3.new(0, 5, 0) end end
     return Vector3.new(0, 10, 0)
 end
 
-local function getNearestTarget(pos, folder, targetName)
-    local nearObj, nearPart, minDist = nil, nil, math.huge
-    for _, obj in ipairs(folder:GetChildren()) do
-        if obj.Name == targetName then
-            local hum = obj:FindFirstChildOfClass("Humanoid")
-            if not hum or hum.Health > 0 then
-                local part = obj:FindFirstChild("BOTTOM") or obj.PrimaryPart or obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChildWhichIsA("BasePart", true)
-                if part then
-                    local d = (part.Position - pos).Magnitude
-                    if d < minDist then minDist, nearObj, nearPart = d, obj, part end
-                end
+local function getNear(pos, fld, map)
+    local nO, nP, mD = nil, nil, math.huge
+    for _, o in ipairs(fld:GetChildren()) do
+        if map[o.Name] then
+            local hm = o:FindFirstChildOfClass("Humanoid")
+            if not hm or hm.Health > 0 then
+                local p = o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true)
+                if p then local d = (p.Position - pos).Magnitude; if d < mD then mD, nO, nP = d, o, p end end
             end
         end
     end
-    return nearObj, nearPart, minDist
+    return nO, nP, mD
 end
+
+local function clk()
+    local c = cam.ViewportSize / 2
+    VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, game, 1); task.wait(0.05); VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, game, 1)
+end
+
+local mobs = {Knight = true, ["Golden Knight"] = true, ["Golem Ghost"] = true, ["Ghost King"] = true, King = true}
 
 task.spawn(function()
     while gui.Parent and task.wait(0.1) do
-        local char = player.Character
-        local root, hum, folder = char and char:FindFirstChild("HumanoidRootPart"), char and char:FindFirstChildOfClass("Humanoid"), workspace:FindFirstChild("Objects")
-        if not (root and hum and hum.Health > 0 and folder) then continue end
-
-        if getgenv().FarmIce or getgenv().FarmPenguins then equipWand() end
+        local ch = player.Character
+        local rt, hm, fld = ch and ch:FindFirstChild("HumanoidRootPart"), ch and ch:FindFirstChildOfClass("Humanoid"), workspace:FindFirstChild("Objects")
+        if not (rt and hm and hm.Health > 0 and fld) then continue end
+        if getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmCastleRaid then equip() end
 
         if getgenv().FarmIce then
-            local obj, part, dist = getNearestTarget(root.Position, folder, "Ice Blocks")
-            if not (obj and part) then continue end
-
-            root.AssemblyLinearVelocity = Vector3.zero
-            root.CFrame = CFrame.new(part.Position + Vector3.new(0, 6, 0))
-            local waitTime, w = dist <= 35 and 0.6 or 0.7, 0
-            while w < waitTime and getgenv().FarmIce and obj.Parent and gui.Parent do
-                root.AssemblyLinearVelocity = Vector3.zero
-                root.CFrame = CFrame.new(part.Position + Vector3.new(0, 6, 0))
-                task.wait(0.1); w += 0.1
-            end
-            if not (getgenv().FarmIce and obj.Parent and gui.Parent) then continue end
-
+            local o, p, d = getNear(rt.Position, fld, {["Ice Blocks"] = true})
+            if not (o and p) then continue end
+            rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 6, 0))
+            local wt, w = d <= 35 and 0.6 or 0.7, 0
+            while w < wt and getgenv().FarmIce and o.Parent and gui.Parent do rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 6, 0)); task.wait(0.1); w += 0.1 end
             local t = 0
-            while obj.Parent and getgenv().FarmIce and gui.Parent and t < 15 do
-                equipWand()
-                root.AssemblyLinearVelocity = Vector3.zero
-                root.CFrame = CFrame.new(part.Position + Vector3.new(0, 6, 0))
-                cam.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 8, 0), part.Position)
-                local c = cam.ViewportSize / 2
-                VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, game, 1)
-                task.wait(0.05)
-                VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, game, 1)
-                task.wait(0.45); t += 0.5
+            while o.Parent and getgenv().FarmIce and gui.Parent and t < 15 do
+                equip(); rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 6, 0))
+                cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position); clk(); task.wait(0.45); t += 0.5
             end
-        end
-
-        if getgenv().FarmPenguins then
-            local obj, part = getNearestTarget(root.Position, folder, "THE Penguin")
-            local isPenguin = true
-            if not (obj and part) then
-                obj, part = getNearestTarget(root.Position, folder, "Ice Golem")
-                isPenguin = false
-            end
-            if not (obj and part) then continue end
-
-            root.AssemblyLinearVelocity = Vector3.zero
-            root.CFrame = CFrame.new(getSpawnPos())
-            task.wait(0.15)
-            if not (getgenv().FarmPenguins and obj.Parent and gui.Parent) then continue end
-
+        elseif getgenv().FarmPenguins then
+            local o, p = getNear(rt.Position, fld, {["THE Penguin"] = true})
+            local isP = true
+            if not (o and p) then o, p = getNear(rt.Position, fld, {["Ice Golem"] = true}); isP = false end
+            if not (o and p) then continue end
+            rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(getSpawn()); task.wait(0.15)
             local w = 0
-            while w < 0.4 and getgenv().FarmPenguins and obj.Parent and gui.Parent do
-                root.AssemblyLinearVelocity = Vector3.zero
-                root.CFrame = CFrame.new(part.Position + Vector3.new(0, 8, 0))
-                task.wait(0.1); w += 0.1
+            while w < 0.4 and getgenv().FarmPenguins and o.Parent and gui.Parent do rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 8, 0)); task.wait(0.1); w += 0.1 end
+            local mT, t = isP and 20 or 30, 0
+            while o.Parent and getgenv().FarmPenguins and gui.Parent and t < mT do
+                if not isP and getNear(rt.Position, fld, {["THE Penguin"] = true}) then break end
+                local th = o:FindFirstChildOfClass("Humanoid"); if th and th.Health <= 0 then break end
+                equip(); rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 8, 0))
+                cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position); clk(); task.wait(0.45); t += 0.5
             end
-            if not (getgenv().FarmPenguins and obj.Parent and gui.Parent) then continue end
-
-            local maxTime, t = isPenguin and 20 or 30, 0
-            while obj.Parent and getgenv().FarmPenguins and gui.Parent and t < maxTime do
-                if not isPenguin and getNearestTarget(root.Position, folder, "THE Penguin") then break end
-                local targetHum = obj:FindFirstChildOfClass("Humanoid")
-                if targetHum and targetHum.Health <= 0 then break end
-                equipWand()
-                root.AssemblyLinearVelocity = Vector3.zero
-                root.CFrame = CFrame.new(part.Position + Vector3.new(0, 8, 0))
-                cam.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 8, 0), part.Position)
-                local c = cam.ViewportSize / 2
-                VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, game, 1)
-                task.wait(0.05)
-                VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, game, 1)
-                task.wait(0.45); t += 0.5
+        elseif getgenv().FarmCastleRaid then
+            local o, p = getNear(rt.Position, fld, mobs)
+            if not (o and p) then continue end
+            local w = 0
+            while w < 0.3 and getgenv().FarmCastleRaid and o.Parent and gui.Parent do rt.AssemblyLinearVelocity = Vector3.zero; rt.CFrame = CFrame.new(p.Position + Vector3.new(0, 4.5, 2.5)); task.wait(0.1); w += 0.1 end
+            local t = 0
+            while o.Parent and getgenv().FarmCastleRaid and gui.Parent and t < 30 do
+                local th = o:FindFirstChildOfClass("Humanoid"); if th and th.Health <= 0 then break end
+                equip(); rt.AssemblyLinearVelocity = Vector3.zero
+                local aim = o:IsA("Model") and o:GetBoundingBox().Position or p.Position
+                rt.CFrame = CFrame.new(aim + Vector3.new(0, 4.5, 2.5))
+                cam.CFrame = CFrame.lookAt(aim + Vector3.new(0, 7, 4), aim); clk(); task.wait(0.45); t += 0.5
             end
         end
     end
