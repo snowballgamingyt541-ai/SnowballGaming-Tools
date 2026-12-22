@@ -396,6 +396,9 @@ task.spawn(function()
                     if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, false, function() return anyEvent(fld) end) break end
                     o, p, d = getNear(rt.Position, fld, {["shark figure"] = true}, false)
                     if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return anyEvent(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false) ~= nil end) break end
+                elseif lnm == "spider web" then
+                    local o, p = getNear(rt.Position, fld, resMap["spider web"], false, true)
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 0, 15, 0.25, true, function() return anyEvent(fld) end, true) break end
                 else
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false)
                     if o and p then
