@@ -12,7 +12,9 @@ end
 getgenv().FarmIce = false
 getgenv().FarmPenguins = false
 getgenv().FarmCastleRaid = false
+getgenv().FarmMineRaid = false
 getgenv().FarmMushy = false
+getgenv().FarmUFO = false
 getgenv().AntiAFK = false
 
 local function mk(cls, parent, props)
@@ -74,7 +76,9 @@ clsB.MouseButton1Click:Connect(function()
     getgenv().FarmIce = false
     getgenv().FarmPenguins = false
     getgenv().FarmCastleRaid = false
+    getgenv().FarmMineRaid = false
     getgenv().FarmMushy = false
+    getgenv().FarmUFO = false
     getgenv().AntiAFK = false
     if afkC then afkC:Disconnect() end
     gui:Destroy()
@@ -112,7 +116,7 @@ local function equip()
 end
 
 local function offOthers(act)
-    for id, var in pairs({ice = "FarmIce", penguins = "FarmPenguins", castle = "FarmCastleRaid", mushy = "FarmMushy"}) do
+    for id, var in pairs({ice = "FarmIce", penguins = "FarmPenguins", castle = "FarmCastleRaid", mine = "FarmMineRaid", mushy = "FarmMushy"}) do
         if id ~= act and tgl[id] and getgenv()[var] then
             getgenv()[var] = false
             tgl[id](false)
@@ -124,6 +128,7 @@ addTgl("ice", "Auto Farm Ice", function(v) getgenv().FarmIce = v; if v then equi
 addTgl("penguins", "Auto Farm Penguins", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
 addTgl("castle", "Auto Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
 addTgl("mushy", "Auto Mushy Quests", function(v) getgenv().FarmMushy = v; if v then equip(); offOthers("mushy") end end)
+addTgl("ufo", "Auto Farm UFO", function(v) getgenv().FarmUFO = v; if v then equip() end end)
 addTgl("antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 
 afkC = player.Idled:Connect(function()
@@ -236,7 +241,6 @@ local function getSpawn()
     end
     return Vector3.new(0, 10, 0)
 end
-
 local function getVisualPos(o, p, useVis)
     if useVis and o:IsA("Model") then
         local sum, cnt = Vector3.zero, 0
@@ -257,7 +261,8 @@ local function getNear(pos, fld, map, body)
         if map[o.Name] or map[o.Name:lower()] then
             local hm = o:FindFirstChildOfClass("Humanoid")
             if not hm or hm.Health > 0 then
-                local p = body and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o:FindFirstChild("UpperTorso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
+                local useBody = body or (hm ~= nil)
+                local p = useBody and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o:FindFirstChild("UpperTorso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
                 if p then
                     local vp = getVisualPos(o, p, hm ~= nil and not body)
                     local d = (vp - pos).Magnitude
@@ -305,16 +310,38 @@ local resMap = {
     ["spider web"] = {["Spider Web"] = true}
 }
 
+local function ufoReady(fld)
+    if not getgenv().FarmUFO or getgenv().FarmCastleRaid or getgenv().FarmMineRaid then return false end
+    local o, p = getNear(Vector3.zero, fld, {UFO = true}, false)
+    return o ~= nil and p ~= nil
+end
+
 task.spawn(function()
     while gui.Parent and task.wait(0.1) do
         local ch = player.Character
         local rt, hm, fld = ch and ch:FindFirstChild("HumanoidRootPart"), ch and ch:FindFirstChildOfClass("Humanoid"), workspace:FindFirstChild("Objects")
         if not (rt and hm and hm.Health > 0 and fld) then continue end
-        if getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmCastleRaid or getgenv().FarmMushy then equip() end
+        if getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmCastleRaid or getgenv().FarmMineRaid or getgenv().FarmMushy or getgenv().FarmUFO then equip() end
 
-        if getgenv().FarmIce then
+        if ufoReady(fld) then
+            local o, p = getNear(rt.Position, fld, {UFO = true}, false)
+            if o and p then
+                local inAntarctica = getgenv().FarmIce or getgenv().FarmPenguins
+                if not inAntarctica then
+                    local _, iceP = getNear(rt.Position, fld, {["Ice Blocks"] = true}, false)
+                    if iceP then
+                        rt.AssemblyLinearVelocity = Vector3.zero
+                        rt.CFrame = CFrame.new(iceP.Position + Vector3.new(0, 6, 0))
+                        task.wait(0.15)
+                    end
+                end
+                if getgenv().FarmUFO and o.Parent and gui.Parent then
+                    runFarm(rt, o, p, "FarmUFO", 11, 60, 0.4, false)
+                end
+            end
+        elseif getgenv().FarmIce then
             local o, p, d = getNear(rt.Position, fld, {["Ice Blocks"] = true}, false)
-            if o and p then runFarm(rt, o, p, "FarmIce", 6, 15, d <= 35 and 0.6 or 0.7, false) end
+            if o and p then runFarm(rt, o, p, "FarmIce", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return ufoReady(fld) end) end
         elseif getgenv().FarmPenguins then
             local o, p = getNear(rt.Position, fld, {["THE Penguin"] = true}, false)
             local isP = true
@@ -323,7 +350,10 @@ task.spawn(function()
                 rt.AssemblyLinearVelocity = Vector3.zero
                 rt.CFrame = CFrame.new(getSpawn())
                 task.wait(0.15)
-                runFarm(rt, o, p, "FarmPenguins", 8, isP and 20 or 30, 0.4, false, not isP and function() return getNear(rt.Position, fld, {["THE Penguin"] = true}, false) ~= nil end or nil)
+                runFarm(rt, o, p, "FarmPenguins", 8, isP and 20 or 30, 0.4, false, function()
+                    if ufoReady(fld) then return true end
+                    return not isP and getNear(rt.Position, fld, {["THE Penguin"] = true}, false) ~= nil
+                end)
             end
         elseif getgenv().FarmCastleRaid then
             local o, p = getNear(rt.Position, fld, mobs, true)
@@ -335,14 +365,14 @@ task.spawn(function()
                 local lnm = nm:lower():gsub("s$", "")
                 if lnm == "shark tooth" then
                     local o, p, d = getNear(rt.Position, fld, {["sir shark"] = true}, false)
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, false) break end
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, false, function() return ufoReady(fld) end) break end
                     o, p, d = getNear(rt.Position, fld, {["shark figure"] = true}, false)
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return getNear(rt.Position, fld, {["sir shark"] = true}, false) ~= nil end) break end
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, d <= 35 and 0.6 or 0.7, false, function() return ufoReady(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false) ~= nil end) break end
                 else
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil
-                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false, nil, isAlive)
+                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false, function() return ufoReady(fld) end, isAlive)
                         break
                     end
                 end
