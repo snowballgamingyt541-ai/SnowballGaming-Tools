@@ -255,7 +255,7 @@ local function getVisualPos(o, p, useVis)
     return p.Position
 end
 
-local function getNear(pos, fld, map, body)
+local function getNear(pos, fld, map, body, forceVis)
     local nO, nP, mD = nil, nil, math.huge
     for _, o in ipairs(fld:GetChildren()) do
         if map[o.Name] or map[o.Name:lower()] then
@@ -264,7 +264,7 @@ local function getNear(pos, fld, map, body)
                 local useBody = body or (hm ~= nil)
                 local p = useBody and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o:FindFirstChild("UpperTorso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
                 if p then
-                    local vp = getVisualPos(o, p, hm ~= nil and not body)
+                    local vp = getVisualPos(o, p, forceVis or (hm ~= nil and not body))
                     local d = (vp - pos).Magnitude
                     if d < mD then mD, nO, nP = d, o, p end
                 end
@@ -312,7 +312,7 @@ local resMap = {
 
 local function ufoReady(fld)
     if not getgenv().FarmUFO or getgenv().FarmCastleRaid or getgenv().FarmMineRaid then return false end
-    local o, p = getNear(Vector3.zero, fld, {UFO = true}, false)
+    local o, p = getNear(Vector3.zero, fld, {UFO = true}, false, true)
     return o ~= nil and p ~= nil
 end
 
@@ -324,7 +324,7 @@ task.spawn(function()
         if getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmCastleRaid or getgenv().FarmMineRaid or getgenv().FarmMushy or getgenv().FarmUFO then equip() end
 
         if ufoReady(fld) then
-            local o, p = getNear(rt.Position, fld, {UFO = true}, false)
+            local o, p = getNear(rt.Position, fld, {UFO = true}, false, true)
             if o and p then
                 local inAntarctica = getgenv().FarmIce or getgenv().FarmPenguins
                 if not inAntarctica then
@@ -336,7 +336,7 @@ task.spawn(function()
                     end
                 end
                 if getgenv().FarmUFO and o.Parent and gui.Parent then
-                    runFarm(rt, o, p, "FarmUFO", 11, 60, 0.4, false)
+                    runFarm(rt, o, p, "FarmUFO", 9, 60, 0.4, false, nil, true)
                 end
             end
         elseif getgenv().FarmIce then
