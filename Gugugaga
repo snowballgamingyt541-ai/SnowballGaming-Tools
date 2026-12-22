@@ -237,16 +237,30 @@ local function getSpawn()
     return Vector3.new(0, 10, 0)
 end
 
+local function getVisualPos(o, p, useVis)
+    if useVis and o:IsA("Model") then
+        local sum, cnt = Vector3.zero, 0
+        for _, v in ipairs(o:GetDescendants()) do
+            if v:IsA("BasePart") and v.Transparency < 0.9 and v.Name ~= "HumanoidRootPart" and v.Name ~= "BOTTOM" then
+                sum += v.Position
+                cnt += 1
+            end
+        end
+        if cnt > 0 then return sum / cnt end
+    end
+    return p.Position
+end
+
 local function getNear(pos, fld, map, body)
     local nO, nP, mD = nil, nil, math.huge
     for _, o in ipairs(fld:GetChildren()) do
         if map[o.Name] or map[o.Name:lower()] then
             local hm = o:FindFirstChildOfClass("Humanoid")
             if not hm or hm.Health > 0 then
-                local useBody = body or (hm ~= nil)
-                local p = useBody and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o:FindFirstChild("UpperTorso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
+                local p = body and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o:FindFirstChild("UpperTorso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
                 if p then
-                    local d = (p.Position - pos).Magnitude
+                    local vp = getVisualPos(o, p, hm ~= nil and not body)
+                    local d = (vp - pos).Magnitude
                     if d < mD then mD, nO, nP = d, o, p end
                 end
             end
@@ -255,29 +269,31 @@ local function getNear(pos, fld, map, body)
     return nO, nP, mD
 end
 
-local function stickTo(rt, p, y, side, dur, flag, o)
+local function stickTo(rt, o, p, y, side, vis, dur, flag)
     local el = 0
     while el < dur and getgenv()[flag] and o.Parent and gui.Parent do
+        local pos = getVisualPos(o, p, vis)
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = side and CFrame.lookAt(p.Position + Vector3.new(0, 2, 2.5), p.Position) or CFrame.new(p.Position + Vector3.new(0, y, 0))
+        rt.CFrame = side and CFrame.lookAt(pos + Vector3.new(0, 2, 2.5), pos) or CFrame.new(pos + Vector3.new(0, y, 0))
         task.wait(0.05)
         el += 0.05
     end
 end
 
-local function runFarm(rt, o, p, flag, y, maxT, wt, side, chk)
-    stickTo(rt, p, y, side, wt, flag, o)
+local function runFarm(rt, o, p, flag, y, maxT, wt, side, chk, vis)
+    stickTo(rt, o, p, y, side, vis, wt, flag)
     local t = 0
     while o.Parent and getgenv()[flag] and gui.Parent and t < maxT do
         if chk and chk() then break end
         local th = o:FindFirstChildOfClass("Humanoid")
         if th and th.Health <= 0 then break end
         equip()
+        local pos = getVisualPos(o, p, vis)
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = side and CFrame.lookAt(p.Position + Vector3.new(0, 2, 2.5), p.Position) or CFrame.new(p.Position + Vector3.new(0, y, 0))
-        cam.CFrame = side and CFrame.lookAt(p.Position + Vector3.new(3, 4, 3), p.Position) or CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
+        rt.CFrame = side and CFrame.lookAt(pos + Vector3.new(0, 2, 2.5), pos) or CFrame.new(pos + Vector3.new(0, y, 0))
+        cam.CFrame = side and CFrame.lookAt(pos + Vector3.new(3, 4, 3), pos) or CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), pos)
         clk()
-        stickTo(rt, p, y, side, 0.45, flag, o)
+        stickTo(rt, o, p, y, side, vis, 0.45, flag)
         t += 0.5
     end
 end
@@ -326,7 +342,7 @@ task.spawn(function()
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil
-                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false)
+                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false, nil, isAlive)
                         break
                     end
                 end
