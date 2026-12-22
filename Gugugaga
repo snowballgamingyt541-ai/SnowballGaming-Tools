@@ -137,6 +137,7 @@ afkC = player.Idled:Connect(function()
         VirtualUser:ClickButton2(Vector2.new())
     end
 end)
+
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -170,30 +171,40 @@ local function getMushyList()
 end
 
 local function triggerTalk(rt)
+    local mushyPos = Vector3.new(-325.9, 9.2, 617.1)
+    local bestPrompt, bestDist = nil, 25
     for _, v in ipairs(workspace:GetDescendants()) do
         if v:IsA("ProximityPrompt") and v.Enabled then
-            local p = v.Parent:IsA("BasePart") and v.Parent or v.Parent:FindFirstChildWhichIsA("BasePart", true)
-            if p and (p.Position - rt.Position).Magnitude < 25 and fireproximityprompt then
-                fireproximityprompt(v)
-                return true
+            local info = (v.ActionText .. " " .. v.ObjectText .. " " .. v.Parent.Name):lower()
+            if not (info:find("gem") or info:find("crystal") or info:find("collect") or info:find("pick")) then
+                local p = v.Parent:IsA("BasePart") and v.Parent or v.Parent:FindFirstChildWhichIsA("BasePart", true)
+                if p then
+                    local d = (p.Position - mushyPos).Magnitude
+                    if d < bestDist then
+                        bestDist, bestPrompt = d, v
+                    end
+                end
             end
         end
     end
+    if bestPrompt and fireproximityprompt then
+        fireproximityprompt(bestPrompt)
+        return true
+    end
+
     local ins = GuiService:GetGuiInset()
     for _, rootGui in ipairs({player.PlayerGui, CoreGui}) do
         for _, v in ipairs(rootGui:GetDescendants()) do
             if v:IsA("GuiButton") and v.Visible and v.AbsoluteSize.X > 10 and not v:IsDescendantOf(gui) then
                 local lbl = v:IsA("TextButton") and v.Text or (v:FindFirstChildWhichIsA("TextLabel", true) and v:FindFirstChildWhichIsA("TextLabel", true).Text or "")
-                if lbl:lower():find("talk") then
+                local l = lbl:lower()
+                if l:find("talk") and not l:find("gem") then
                     clk(v.AbsolutePosition.X + v.AbsoluteSize.X / 2 + ins.X, v.AbsolutePosition.Y + v.AbsoluteSize.Y / 2 + ins.Y)
                     return true
                 end
             end
         end
     end
-    VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-    task.wait(0.05)
-    VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
     return false
 end
 
@@ -210,7 +221,7 @@ local function talkToMushy(rt)
         if not (getgenv().FarmMushy and gui.Parent) then return end
         if step == 2 or (rt.Position - Vector3.new(-325.9, 9.2, 617.1)).Magnitude < 15 then
             rt.AssemblyLinearVelocity = Vector3.zero
-            rt.CFrame = CFrame.new(-305, 9.2, 617.1)
+            rt.CFrame = CFrame.new(-310, 9.2, 605.0)
             task.wait(0.25)
         end
         rt.AssemblyLinearVelocity = Vector3.zero
@@ -241,6 +252,7 @@ local function getSpawn()
     end
     return Vector3.new(0, 10, 0)
 end
+
 local function getVisualPos(o, p, useVis)
     if useVis and o:IsA("Model") then
         local sum, cnt = Vector3.zero, 0
@@ -380,3 +392,4 @@ task.spawn(function()
         end
     end
 end)
+
