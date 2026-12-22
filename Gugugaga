@@ -1,8 +1,10 @@
 local CoreGui = game:GetService("CoreGui")
+local VirtualUser = game:GetService("VirtualUser")
 if CoreGui:FindFirstChild("SnowballGamingTools") then CoreGui.SnowballGamingTools:Destroy() end
 
 getgenv().FarmIce = false
 getgenv().FarmPenguins = false
+getgenv().AntiAFK = false
 
 local gui = Instance.new("ScreenGui", CoreGui)
 gui.Name = "SnowballGamingTools"
@@ -75,9 +77,12 @@ minBtn.MouseButton1Click:Connect(function()
     minBtn.Text = minimized and "+" or "—"
 end)
 
+local afkConnection
 closeBtn.MouseButton1Click:Connect(function()
     getgenv().FarmIce = false
     getgenv().FarmPenguins = false
+    getgenv().AntiAFK = false
+    if afkConnection then afkConnection:Disconnect() end
     gui:Destroy()
 end)
 
@@ -107,7 +112,6 @@ local function createToggle(id, text, defaultState, callback)
     end)
 end
 
--- Функция авто-экипировки палки в руку
 local function equipWand()
     local char = game.Players.LocalPlayer.Character
     if not char then return end
@@ -142,9 +146,20 @@ createToggle("penguins", "Auto Farm Penguins", false, function(val)
     end
 end)
 
+createToggle("antiafk", "Anti-AFK", false, function(val)
+    getgenv().AntiAFK = val
+end)
+
 local player = game.Players.LocalPlayer
 local VIM = game:GetService("VirtualInputManager")
 local cam = workspace.CurrentCamera
+
+afkConnection = player.Idled:Connect(function()
+    if getgenv().AntiAFK then
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end
+end)
 
 local function getSpawnPos()
     local sp = workspace:FindFirstChildOfClass("SpawnLocation", true)
@@ -186,7 +201,6 @@ task.spawn(function()
             equipWand()
         end
 
-        -- Фарм льда
         if getgenv().FarmIce then
             local obj, part, dist = getNearestTarget(root.Position, folder, "Ice Blocks")
             if not (obj and part) then continue end
@@ -214,7 +228,6 @@ task.spawn(function()
             end
         end
 
-        -- Фарм пингвинов (через спавн перед телепортом к цели)
         if getgenv().FarmPenguins then
             local obj, part = getNearestTarget(root.Position, folder, "THE Penguin")
             local isPenguin = true
