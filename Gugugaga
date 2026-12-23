@@ -538,14 +538,19 @@ local function stickTo(rt, p, y, dur, flag, o, sideOffset)
     local off = sideOffset or Vector3.new(0, y, 0)
     while el < dur and getgenv()[flag] and o.Parent and p.Parent and gui.Parent do
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + off)
+        if sideOffset then
+            local pos = p.Position + off
+            rt.CFrame = CFrame.lookAt(pos, Vector3.new(p.Position.X, pos.Y, p.Position.Z))
+        else
+            rt.CFrame = CFrame.new(p.Position + off)
+        end
         task.wait(0.05)
         el += 0.05
     end
 end
 
 local function runFarm(rt, o, p, flag, y, maxT, wt, chk, isFlower)
-    local off = isFlower and Vector3.new(1.8, 2.5, 0) or Vector3.new(0, y, 0)
+    local off = isFlower and Vector3.new(2.2, 2.2, 0) or nil
     stickTo(rt, p, y, wt, flag, o, off)
     local t = 0
     while o.Parent and p.Parent and getgenv()[flag] and gui.Parent and t < maxT do
@@ -554,10 +559,18 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, chk, isFlower)
         if th and th.Health <= 0 then break end
         equip()
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + off)
         if isFlower then
-            cam.CFrame = CFrame.lookAt(p.Position + Vector3.new(1.8, 6.5, 1.8), p.Position)
+            local pos = p.Position + off
+            rt.CFrame = CFrame.lookAt(pos, Vector3.new(p.Position.X, pos.Y, p.Position.Z))
+            cam.CFrame = CFrame.lookAt(p.Position + Vector3.new(2.2, 6.5, 2.2), p.Position)
+            local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
+            if tool then pcall(function() tool:Activate() end) end
+            if fireclickdetector then
+                local cd = o:FindFirstChildWhichIsA("ClickDetector", true)
+                if cd then pcall(fireclickdetector, cd) end
+            end
         else
+            rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
             cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
         end
         clk()
