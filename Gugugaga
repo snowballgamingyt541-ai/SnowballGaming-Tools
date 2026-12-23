@@ -206,6 +206,7 @@ if not cnt then return l end
 for _,q in ipairs(cnt:GetChildren())do if q.Name:find("%(Mushy%)")then for i=1,10 do local ic=q:FindFirstChild(tostring(i))and q[tostring(i)]:FindFirstChild("Icon")
 if ic and ic:IsA("TextLabel")then local c,mx=ic.Text:match("%((%d+)/(%d+)%)")if c and mx and tonumber(c)<tonumber(mx)then local nm=ic.Text:match("^%a+%s+%d+%s+(.+)%s+%(")if nm then table.insert(l,nm)end end end end end end return l
 end
+
 local function talkMushy(rt)
 local m=plr.PlayerGui:FindFirstChild("MainUI")if not m then return end local dlg=m:FindFirstChild("BottomSide")and m.BottomSide:FindFirstChild("Dialog")
 for st=1,2 do
