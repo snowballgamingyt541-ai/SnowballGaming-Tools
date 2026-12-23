@@ -29,10 +29,9 @@ local function mk(cls, parent, props)
     return obj
 end
 
--- Игнорируем виртуальные клики в окне 0.12 сек после вызова clk(), чтобы они проходили сквозь UI
 local function onTap(frame, callback)
     frame.InputBegan:Connect(function(input)
-        if tick() - lastAutoClick < 0.12 then return end
+        if tick() - lastAutoClick < 0.25 then return end
         if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
             callback()
         end
@@ -47,7 +46,7 @@ local gui = mk("ScreenGui", guiParent, {
 
 local main = mk("Frame", gui, {
     Size = UDim2.new(0, 310, 0, 235),
-    Position = UDim2.new(0.5, -155, 0.5, -117),
+    Position = UDim2.new(0, 15, 0.5, -117),
     BackgroundColor3 = Color3.fromRGB(20, 21, 26),
     BorderSizePixel = 0,
     Active = false
@@ -74,7 +73,7 @@ mk("Frame", hdr, {
 -- Перетаскивание окна пальцем/мышью строго за шапку
 local dragging, dragInput, dragStart, startPos
 hdr.InputBegan:Connect(function(input)
-    if tick() - lastAutoClick < 0.12 then return end
+    if tick() - lastAutoClick < 0.25 then return end
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = true
         dragStart = input.Position
@@ -168,6 +167,7 @@ local contentHolder = mk("Frame", body, {
     BackgroundTransparency = 1,
     Active = false
 })
+
 local tabs, tabBtns, tabLbls, activeTab = {}, {}, {}, nil
 
 local function switchTab(name)
@@ -340,7 +340,8 @@ afkC = player.Idled:Connect(function()
     end
 end)
 
--- Клик проходит сквозь меню: ставим lastAutoClick на всё время тапа и 0.12 сек после
+-- Если x, y не переданы (удар по цели), бьем через VirtualUser и tool:Activate(), не трогая 2D-интерфейс вообще!
+-- Если x, y переданы (диалог Mushy или колесо), кликаем через VIM в нужную кнопку игры.
 local function clk(x, y)
     local ch = player.Character
     local tool = ch and ch:FindFirstChildOfClass("Tool")
@@ -351,14 +352,10 @@ local function clk(x, y)
             VirtualUser:CaptureController()
             VirtualUser:ClickButton1(Vector2.new())
         end)
-        local c = cam.ViewportSize / 2
-        x, y = c.X, c.Y
+        return
     end
 
     lastAutoClick = tick()
-    local curPage = activeTab and tabs[activeTab]
-    if curPage then curPage.ScrollingEnabled = false end
-
     pcall(function()
         VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
         task.wait(0.03)
@@ -366,8 +363,6 @@ local function clk(x, y)
         VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
     lastAutoClick = tick()
-
-    if curPage then curPage.ScrollingEnabled = true end
 end
 
 local function clickGuiObj(o)
@@ -410,6 +405,7 @@ local function getMushyList()
     end
     return list
 end
+
 local function talkToMushy(rt)
     local mUI = player.PlayerGui:FindFirstChild("MainUI")
     if not mUI then return end
@@ -505,7 +501,9 @@ end
 local function getNear(pos, fld, map, body, useVis)
     local nO, nP, mD = nil, nil, math.huge
     for _, o in ipairs(fld:GetChildren()) do
-        if map[o.Name] or map[o.Name:lower()] then
+        local lname = o.Name:lower()
+        if lname:find("ghost king") then continue end
+        if map[o.Name] or map[lname] then
             local hm = o:FindFirstChildOfClass("Humanoid")
             if not hm or hm.Health > 0 then
                 local p = getBestPart(o, body, useVis)
@@ -546,7 +544,6 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, chk)
     end
 end
 
--- Мобы для Castle Raid (Ghost King убран)
 local mobs = {Knight = true, ["Golden Knight"] = true, ["Golem Ghost"] = true, King = true}
 local resMap = {
     ["yellow petal"] = {["Yellow Flowers"] = true, ["Yellow Flower"] = true},
@@ -631,3 +628,4 @@ task.spawn(function()
         end
     end
 end)
+
