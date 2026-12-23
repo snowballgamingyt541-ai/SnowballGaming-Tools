@@ -31,7 +31,6 @@ local function mk(cls, parent, props)
     return obj
 end
 
--- Блокируем И Touch, И MouseButton1, если они пришли от VIM в точку lastVimPos
 local function isFakeVimTap(input)
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         if tick() - lastVimTime < 0.5 then
@@ -72,7 +71,6 @@ local main = mk("Frame", gui, {
 mk("UICorner", main, {CornerRadius = UDim.new(0, 12)})
 mk("UIStroke", main, {Color = Color3.fromRGB(48, 52, 64), Thickness = 1.5})
 
--- Верхняя панель (шапка)
 local hdr = mk("Frame", main, {
     Size = UDim2.new(1, 0, 0, 38),
     BackgroundColor3 = Color3.fromRGB(26, 28, 35),
@@ -88,7 +86,6 @@ mk("Frame", hdr, {
     Active = false
 })
 
--- Перетаскивание окна пальцем/мышью строго за шапку
 local dragging, dragInput, dragStart, startPos
 hdr.InputBegan:Connect(function(input)
     if isFakeVimTap(input) then return end
@@ -159,7 +156,6 @@ mk("TextLabel", clsB, {
     Active = false
 })
 
--- Контейнер для вкладок и контента
 local body = mk("Frame", main, {
     Size = UDim2.new(1, 0, 1, -38),
     Position = UDim2.new(0, 0, 0, 38),
@@ -340,16 +336,13 @@ local function offOthers(act)
     end
 end
 
--- Вкладка Farms
 addTgl(pageFarms, "ice", "Ice Farm", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
 addTgl(pageFarms, "penguins", "Penguin Farm", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
 addTgl(pageFarms, "ufo", "UFO Hunter", function(v) getgenv().FarmUFO = v; if v then equip() end end)
 
--- Вкладка Raids & Quests
 addTgl(pageRaids, "castle", "Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
 addTgl(pageRaids, "mushy", "Mushy Quests", function(v) getgenv().FarmMushy = v; if v then equip(); offOthers("mushy") end end)
 
--- Вкладка Misc
 addTgl(pageMisc, "wheel", "Lucky Wheel", function(v) getgenv().SpinWheel = v; if v then nextWheelCheck = 0 end end)
 addTgl(pageMisc, "antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 
@@ -533,10 +526,17 @@ local function getNear(pos, fld, map, body, useVis)
     end
     return nO, nP, mD
 end
+
+local function isMeAlive(rt)
+    local ch = player.Character
+    if not ch or not rt or rt.Parent ~= ch then return false end
+    local hm = ch:FindFirstChildOfClass("Humanoid")
+    return hm ~= nil and hm.Health > 0
+end
 local function stickTo(rt, p, y, dur, flag, o, sideOffset)
     local el = 0
     local off = sideOffset or Vector3.new(0, y, 0)
-    while el < dur and getgenv()[flag] and o.Parent and p.Parent and gui.Parent do
+    while el < dur and getgenv()[flag] and o.Parent and p.Parent and gui.Parent and isMeAlive(rt) do
         rt.AssemblyLinearVelocity = Vector3.zero
         if sideOffset then
             local pos = p.Position + off
@@ -553,7 +553,7 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, chk, isFlower)
     local off = isFlower and Vector3.new(2.2, 2.2, 0) or nil
     stickTo(rt, p, y, wt, flag, o, off)
     local t = 0
-    while o.Parent and p.Parent and getgenv()[flag] and gui.Parent and t < maxT do
+    while o.Parent and p.Parent and getgenv()[flag] and gui.Parent and isMeAlive(rt) and t < maxT do
         if chk and chk() then break end
         local th = o:FindFirstChildOfClass("Humanoid")
         if th and th.Health <= 0 then break end
@@ -608,16 +608,15 @@ task.spawn(function()
         elseif ufoReady(fld) then
             local o, p = getNear(rt.Position, fld, {UFO = true}, false, true)
             if o and p then
-                local inAntarctica = getgenv().FarmIce or getgenv().FarmPenguins
-                if not inAntarctica then
+                if (rt.Position - p.Position).Magnitude > 120 then
                     local _, iceP = getNear(rt.Position, fld, {["Ice Blocks"] = true}, false, false)
                     if iceP then
                         rt.AssemblyLinearVelocity = Vector3.zero
                         rt.CFrame = CFrame.new(iceP.Position + Vector3.new(0, 6, 0))
-                        task.wait(0.15)
+                        task.wait(0.25)
                     end
                 end
-                if getgenv().FarmUFO and o.Parent and gui.Parent then
+                if getgenv().FarmUFO and o.Parent and gui.Parent and isMeAlive(rt) then
                     runFarm(rt, o, p, "FarmUFO", 9, 60, 0.4, function() return wheelReady() end)
                 end
             end
