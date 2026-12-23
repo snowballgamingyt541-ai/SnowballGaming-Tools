@@ -21,7 +21,7 @@ getgenv().FarmUFO = false
 getgenv().SpinWheel = false
 getgenv().AntiAFK = false
 local nextWheelCheck = 0
-local isAutoClicking = false
+local lastAutoClick = 0
 
 local function mk(cls, parent, props)
     local obj = Instance.new(cls, parent)
@@ -29,10 +29,10 @@ local function mk(cls, parent, props)
     return obj
 end
 
--- Вспомогательная функция: нажатие на Frame без перехвата кликов (пропускает клик сквозь UI)
+-- Игнорируем виртуальные клики в окне 0.12 сек после вызова clk(), чтобы они проходили сквозь UI
 local function onTap(frame, callback)
     frame.InputBegan:Connect(function(input)
-        if isAutoClicking then return end
+        if tick() - lastAutoClick < 0.12 then return end
         if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
             callback()
         end
@@ -71,10 +71,10 @@ mk("Frame", hdr, {
     Active = false
 })
 
--- Перетаскивание окна пальцем/мышью строго за шапку (игнорирует авто-клики)
+-- Перетаскивание окна пальцем/мышью строго за шапку
 local dragging, dragInput, dragStart, startPos
 hdr.InputBegan:Connect(function(input)
-    if isAutoClicking then return end
+    if tick() - lastAutoClick < 0.12 then return end
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = true
         dragStart = input.Position
@@ -340,7 +340,7 @@ afkC = player.Idled:Connect(function()
     end
 end)
 
--- Клик проходит сквозь меню без его скрытия и не цепляет скролл/кнопки
+-- Клик проходит сквозь меню: ставим lastAutoClick на всё время тапа и 0.12 сек после
 local function clk(x, y)
     local ch = player.Character
     local tool = ch and ch:FindFirstChildOfClass("Tool")
@@ -355,18 +355,19 @@ local function clk(x, y)
         x, y = c.X, c.Y
     end
 
-    isAutoClicking = true
+    lastAutoClick = tick()
     local curPage = activeTab and tabs[activeTab]
     if curPage then curPage.ScrollingEnabled = false end
 
     pcall(function()
         VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
         task.wait(0.03)
+        lastAutoClick = tick()
         VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
+    lastAutoClick = tick()
 
     if curPage then curPage.ScrollingEnabled = true end
-    isAutoClicking = false
 end
 
 local function clickGuiObj(o)
@@ -545,7 +546,8 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, chk)
     end
 end
 
-local mobs = {Knight = true, ["Golden Knight"] = true, ["Golem Ghost"] = true, ["Ghost King"] = true, King = true}
+-- Мобы для Castle Raid (Ghost King убран)
+local mobs = {Knight = true, ["Golden Knight"] = true, ["Golem Ghost"] = true, King = true}
 local resMap = {
     ["yellow petal"] = {["Yellow Flowers"] = true, ["Yellow Flower"] = true},
     stone = {["Rocky :)"] = true, Golem = true},
