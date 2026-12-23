@@ -340,7 +340,7 @@ local function offOthers(act)
     end
 end
 
--- Вкладка Farms (UFO Hunter на своём месте)
+-- Вкладка Farms
 addTgl(pageFarms, "ice", "Ice Farm", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
 addTgl(pageFarms, "penguins", "Penguin Farm", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
 addTgl(pageFarms, "ufo", "UFO Hunter", function(v) getgenv().FarmUFO = v; if v then equip() end end)
@@ -533,7 +533,6 @@ local function getNear(pos, fld, map, body, useVis)
     end
     return nO, nP, mD
 end
-
 local function stickTo(rt, p, y, dur, flag, o)
     local el = 0
     while el < dur and getgenv()[flag] and o.Parent and p.Parent and gui.Parent do
@@ -544,7 +543,7 @@ local function stickTo(rt, p, y, dur, flag, o)
     end
 end
 
-local function runFarm(rt, o, p, flag, y, maxT, wt, chk)
+local function runFarm(rt, o, p, flag, y, maxT, wt, chk, exactAim)
     stickTo(rt, p, y, wt, flag, o)
     local t = 0
     while o.Parent and p.Parent and getgenv()[flag] and gui.Parent and t < maxT do
@@ -554,8 +553,20 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, chk)
         equip()
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
-        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
-        clk()
+        if exactAim then
+            cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(2, 6, 2), p.Position)
+            task.wait(0.03)
+            local scr, vis = cam:WorldToViewportPoint(p.Position)
+            if vis then
+                local ins = GuiService:GetGuiInset()
+                clk(scr.X + ins.X, scr.Y + ins.Y)
+            else
+                clk()
+            end
+        else
+            cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
+            clk()
+        end
         stickTo(rt, p, y, 0.45, flag, o)
         t += 0.5
     end
@@ -633,11 +644,12 @@ task.spawn(function()
                     o, p = getNear(rt.Position, fld, {["shark figure"] = true}, false, false)
                     if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, 0.6, function() return anyEvent(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false, false) ~= nil end) break end
                 else
-                    local useVis = lnm:find("guard") or lnm:find("spider") or lnm == "yellow petal"
+                    local isFlower = (lnm == "yellow petal")
+                    local useVis = lnm:find("guard") or lnm:find("spider") or isFlower
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false, useVis)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil or useVis
-                        runFarm(rt, o, p, "FarmMushy", 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end)
+                        runFarm(rt, o, p, "FarmMushy", isFlower and 3.5 or 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, isFlower)
                         break
                     end
                 end
