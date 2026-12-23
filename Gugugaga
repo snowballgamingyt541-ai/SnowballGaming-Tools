@@ -141,6 +141,7 @@ afkC = player.Idled:Connect(function()
         VirtualUser:ClickButton2(Vector2.new())
     end
 end)
+
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -263,6 +264,7 @@ local function getSpawn()
     end
     return Vector3.new(0, 10, 0)
 end
+
 local function getVisualPos(o, p, useVis)
     if useVis and o:IsA("Model") then
         local sum, cnt = Vector3.zero, 0
@@ -399,14 +401,11 @@ task.spawn(function()
                 elseif lnm == "spider web" then
                     local o, p = getNear(rt.Position, fld, resMap["spider web"], false, true)
                     if o and p then runFarm(rt, o, p, "FarmMushy", 0, 15, 0.25, true, function() return anyEvent(fld) end, true) break end
-                elseif lnm:find("spider") then
-                    local o, p = getNear(rt.Position, fld, {[nm] = true, [nm:gsub("s$", "")] = true}, false, true)
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 0, 25, 0.25, true, function() return anyEvent(fld) end, true) break end
                 else
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil
-                        runFarm(rt, o, p, "FarmMushy", isAlive and 6.5 or 6, isAlive and 25 or 15, isAlive and 0.3 or (d <= 35 and 0.6 or 0.7), false, function() return anyEvent(fld) end, isAlive)
+                        runFarm(rt, o, p, "FarmMushy", isAlive and 0 or 6, isAlive and 25 or 15, isAlive and 0.25 or (d <= 35 and 0.6 or 0.7), isAlive, function() return anyEvent(fld) end, isAlive)
                         break
                     end
                 end
@@ -414,3 +413,4 @@ task.spawn(function()
         end
     end
 end)
+
