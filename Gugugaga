@@ -1,9 +1,9 @@
-local CG, VU, VIM, GS, UIS, TS, RS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("ReplicatedStorage")
+local CG, VU, VIM, GS, UIS, TS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService")
 local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
 
-for _, k in ipairs({"FarmIce", "FarmPenguins", "FarmCastleRaid", "FarmMineRaid", "FarmMushy", "FarmUFO", "SpinWheel", "AntiAFK", "VisualArmor", "BossESP", "WideFOV", "FPSBoost"}) do
+for _, k in ipairs({"FarmIce", "FarmPenguins", "FarmCastleRaid", "FarmMineRaid", "FarmMushy", "FarmUFO", "SpinWheel", "AntiAFK", "BossESP", "WideFOV", "FPSBoost"}) do
     getgenv()[k] = false
 end
 local nWheel, lVimT, lVimP = 0, 0, Vector2.new(-9999, -9999)
@@ -82,41 +82,32 @@ local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2
 local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
 mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), VerticalAlignment = Enum.VerticalAlignment.Center})
 local cHold = mk("Frame", body, {Size = UDim2.new(1, -16, 1, -48), Position = UDim2.new(0, 8, 0, 44), BackgroundTransparency = 1, Active = false})
-
-local tabs, tBtns, tLbls, disT, actT = {}, {}, {}, {}, nil
+local tabs, tBtns, tLbls, actT = {}, {}, {}, nil
 local function swTab(n)
-    if disT[n] then return end
     actT = n
     for k, pg in pairs(tabs) do
         pg.Visible = (k == n)
         local b, l, s = tBtns[k], tLbls[k], tBtns[k]:FindFirstChildOfClass("UIStroke")
-        if disT[k] then
-            b.BackgroundColor3 = Color3.fromRGB(24, 25, 30)
-            l.TextColor3 = Color3.fromRGB(90, 95, 110)
-            if s then s.Transparency = 0.65 end
-        else
-            local a = (k == n)
-            b.BackgroundColor3 = a and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(30, 33, 42)
-            l.TextColor3 = a and Color3.fromRGB(20, 21, 26) or Color3.fromRGB(180, 185, 200)
-            if s then s.Transparency = a and 1 or 0.3 end
-        end
+        local a = (k == n)
+        b.BackgroundColor3 = a and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(30, 33, 42)
+        l.TextColor3 = a and Color3.fromRGB(20, 21, 26) or Color3.fromRGB(180, 185, 200)
+        if s then s.Transparency = a and 1 or 0.3 end
     end
 end
 
-local function mkTab(n, w, dis)
-    if dis then disT[n] = true end
-    local b = mk("Frame", tBar, {Size = UDim2.new(0, w, 0, 28), BackgroundColor3 = dis and Color3.fromRGB(24, 25, 30) or Color3.fromRGB(30, 33, 42), Active = false})
+local function mkTab(n, w)
+    local b = mk("Frame", tBar, {Size = UDim2.new(0, w, 0, 28), BackgroundColor3 = Color3.fromRGB(30, 33, 42), Active = false})
     mk("UICorner", b, {CornerRadius = UDim.new(1, 0)})
-    mk("UIStroke", b, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1, Transparency = dis and 0.65 or 0.3})
-    local l = mk("TextLabel", b, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = n, TextColor3 = dis and Color3.fromRGB(90, 95, 110) or Color3.fromRGB(180, 185, 200), Font = Enum.Font.GothamBold, TextSize = 11, Active = false})
+    mk("UIStroke", b, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1, Transparency = 0.3})
+    local l = mk("TextLabel", b, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = n, TextColor3 = Color3.fromRGB(180, 185, 200), Font = Enum.Font.GothamBold, TextSize = 11, Active = false})
     local pg = mk("ScrollingFrame", cHold, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false, Active = false})
     mk("UIListLayout", pg, {Padding = UDim.new(0, 6)})
     tabs[n], tBtns[n], tLbls[n] = pg, b, l
-    if not dis then onTap(b, function() swTab(n) end) end
+    onTap(b, function() swTab(n) end)
     return pg
 end
 
-local pFarm, pRaid, pVis, pMisc = mkTab("Farms", 66, false), mkTab("Raids & Quests", 104, false), mkTab("Visual", 68, true), mkTab("Misc", 62, false)
+local pFarm, pRaid, pEsp, pMisc = mkTab("Farms", 68), mkTab("Raids & Quests", 106), mkTab("ESP", 60), mkTab("Misc", 66)
 swTab("Farms")
 
 local min, afkC = false, nil
@@ -127,23 +118,18 @@ onTap(minB, function()
     minT.Text = min and "+" or "—"
 end)
 
-local function clrVis()
+local function clrEsp()
     for _, v in ipairs(workspace:GetDescendants()) do
-        if v.Name == "SBG_ESP" or v.Name == "SBG_Tag" or v.Name == "SBG_VisualArmor" then
-            v:Destroy()
-        elseif v:IsA("BasePart") and v:GetAttribute("SBG_OrigTrans") ~= nil then
-            v.Transparency = v:GetAttribute("SBG_OrigTrans")
-            v:SetAttribute("SBG_OrigTrans", nil)
-        end
+        if v.Name == "SBG_ESP" or v.Name == "SBG_Tag" then v:Destroy() end
     end
 end
 
 onTap(clsB, function()
-    for _, k in ipairs({"FarmIce", "FarmPenguins", "FarmCastleRaid", "FarmMineRaid", "FarmMushy", "FarmUFO", "SpinWheel", "AntiAFK", "VisualArmor", "BossESP", "WideFOV", "FPSBoost"}) do
+    for _, k in ipairs({"FarmIce", "FarmPenguins", "FarmCastleRaid", "FarmMineRaid", "FarmMushy", "FarmUFO", "SpinWheel", "AntiAFK", "BossESP", "WideFOV", "FPSBoost"}) do
         getgenv()[k] = false
     end
     cam.FieldOfView = 70
-    clrVis()
+    clrEsp()
     if afkC then afkC:Disconnect() end
     gui:Destroy()
 end)
@@ -168,146 +154,13 @@ local function addTgl(pg, id, txt, cb, def)
     tgl[id] = set
     onTap(r, function() set(not st) end)
 end
-
-local aList, aIdx = {}, 1
-local function scanArm()
-    aList = {}
-    local seen = {}
-    for _, v in ipairs(RS:GetDescendants()) do
-        local n = v.Name:lower()
-        if v:IsA("Folder") and (n:find("armor") or n:find("skin") or n:find("cosmetic") or n:find("set")) then
-            for _, it in ipairs(v:GetChildren()) do
-                if (it:IsA("Model") or it:IsA("Accessory") or it:IsA("Folder")) and not seen[it.Name] and it:FindFirstChildWhichIsA("BasePart", true) then
-                    seen[it.Name] = true
-                    table.insert(aList, it)
-                end
-            end
-        end
-    end
-    if #aList == 0 then table.insert(aList, {Name = "No Armor Folder Found"}) end
-end
-scanArm()
-
-local function getSold()
-    local s, mN, mI = {}, plr.Name:lower(), tostring(plr.UserId)
-    for _, m in ipairs(workspace:GetDescendants()) do
-        if m:IsA("Model") and m ~= plr.Character then
-            local n = m.Name:lower()
-            if n:find("soldier") or (m.Parent and m.Parent.Name:lower():find("soldier")) then
-                local ow = m:GetAttribute("Owner") or m:GetAttribute("Player") or m:GetAttribute("UserId")
-                local ov = m:FindFirstChild("Owner") or m:FindFirstChild("Player")
-                if (ow and (tostring(ow):lower() == mN or tostring(ow) == mI)) or (ov and ov:IsA("ValueBase") and (tostring(ov.Value):lower() == mN or tostring(ov.Value) == mI)) or m:FindFirstAncestor(plr.Name) or m:FindFirstAncestor(mI) or n:find(mN, 1, true) then
-                    table.insert(s, m)
-                end
-            end
-        end
-    end
-    return s
-end
-
-local function appUnit(u, tM, rst)
-    if not u or u == plr.Character then return end
-    local old = u:FindFirstChild("SBG_VisualArmor")
-    if old then old:Destroy() end
-    if not getgenv().VisualArmor or rst then
-        for _, v in ipairs(u:GetDescendants()) do
-            if v:IsA("BasePart") and v:GetAttribute("SBG_OrigTrans") ~= nil then
-                v.Transparency = v:GetAttribute("SBG_OrigTrans")
-                v:SetAttribute("SBG_OrigTrans", nil)
-            end
-        end
-        return
-    end
-    if not tM or typeof(tM) ~= "Instance" or not tM.Clone then return end
-    for _, v in ipairs(u:GetChildren()) do
-        if (v:IsA("Model") or v:IsA("Accessory") or v:IsA("Folder")) and v.Name ~= "SBG_VisualArmor" then
-            local n = v.Name:lower()
-            if n:find("armor") or n:find("helmet") or n:find("chest") or n:find("leg") or v:IsA("Accessory") then
-                for _, p in ipairs(v:GetDescendants()) do
-                    if p:IsA("BasePart") and p.Transparency < 1 then
-                        p:SetAttribute("SBG_OrigTrans", p.Transparency)
-                        p.Transparency = 1
-                    end
-                end
-            end
-        end
-    end
-    local cl = tM:Clone()
-    cl.Name = "SBG_VisualArmor"
-    for _, p in ipairs(cl:GetDescendants()) do
-        if p:IsA("BasePart") then
-            p.CanCollide = false
-            p.Massless = true
-            local lb = u:FindFirstChild(p.Name) or u:FindFirstChild(p.Parent and p.Parent.Name or "")
-            if lb and lb:IsA("BasePart") then
-                p.CFrame = lb.CFrame
-                local w = Instance.new("WeldConstraint", p)
-                w.Part0, w.Part1 = lb, p
-            end
-        end
-    end
-    cl.Parent = u
-end
-
-local function appVis(rst)
-    local tM = aList[aIdx]
-    for _, s in ipairs(getSold()) do appUnit(s, tM, rst) end
-end
-
-task.spawn(function()
-    while gui.Parent and task.wait(1.5) do
-        if getgenv().VisualArmor then
-            local tM = aList[aIdx]
-            for _, s in ipairs(getSold()) do
-                if not s:FindFirstChild("SBG_VisualArmor") then appUnit(s, tM, false) end
-            end
-        end
-    end
-end)
-
-addTgl(pVis, "vis_armor", "Soldiers Visual Armor", function(v)
-    getgenv().VisualArmor = v
-    appVis(not v)
-end)
-
-local sRow = mk("Frame", pVis, {Size = UDim2.new(1, -4, 0, 34), BackgroundColor3 = Color3.fromRGB(28, 30, 38), BorderSizePixel = 0, Active = false})
-mk("UICorner", sRow, {CornerRadius = UDim.new(0, 8)})
-mk("UIStroke", sRow, {Color = Color3.fromRGB(42, 46, 58), Thickness = 1})
-local pBtn = mk("Frame", sRow, {Size = UDim2.new(0, 32, 0, 26), Position = UDim2.new(0, 4, 0.5, -13), BackgroundColor3 = Color3.fromRGB(38, 42, 54), Active = false})
-mk("UICorner", pBtn, {CornerRadius = UDim.new(0, 6)})
-mk("TextLabel", pBtn, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "<", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13, Active = false})
-local nBtn = mk("Frame", sRow, {Size = UDim2.new(0, 32, 0, 26), Position = UDim2.new(1, -36, 0.5, -13), BackgroundColor3 = Color3.fromRGB(38, 42, 54), Active = false})
-mk("UICorner", nBtn, {CornerRadius = UDim.new(0, 6)})
-mk("TextLabel", nBtn, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = ">", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13, Active = false})
-local aLbl = mk("TextLabel", sRow, {Size = UDim2.new(1, -80, 1, 0), Position = UDim2.new(0, 40, 0, 0), BackgroundTransparency = 1, Text = aList[aIdx] and aList[aIdx].Name or "None", TextColor3 = Color3.fromRGB(210, 215, 230), Font = Enum.Font.GothamSemibold, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Active = false})
-
-onTap(pBtn, function()
-    if #aList > 0 then
-        aIdx = (aIdx - 2) % #aList + 1
-        aLbl.Text = aList[aIdx].Name
-        if getgenv().VisualArmor then appVis(false) end
-    end
-end)
-
-onTap(nBtn, function()
-    if #aList > 0 then
-        aIdx = aIdx % #aList + 1
-        aLbl.Text = aList[aIdx].Name
-        if getgenv().VisualArmor then appVis(false) end
-    end
-end)
-
-addTgl(pVis, "boss_esp", "Boss & Event ESP", function(v)
+addTgl(pEsp, "boss_esp", "Boss & Event ESP", function(v)
     getgenv().BossESP = v
-    if not v then
-        for _, o in ipairs(workspace:GetDescendants()) do
-            if o.Name == "SBG_ESP" or o.Name == "SBG_Tag" then o:Destroy() end
-        end
-    end
+    if not v then clrEsp() end
 end)
 
 for _, cfg in ipairs(espT) do
-    local cd = mk("Frame", pVis, {Size = UDim2.new(1, -4, 0, 56), BackgroundColor3 = Color3.fromRGB(25, 27, 34), BorderSizePixel = 0, Active = false})
+    local cd = mk("Frame", pEsp, {Size = UDim2.new(1, -4, 0, 56), BackgroundColor3 = Color3.fromRGB(25, 27, 34), BorderSizePixel = 0, Active = false})
     mk("UICorner", cd, {CornerRadius = UDim.new(0, 8)})
     mk("UIStroke", cd, {Color = Color3.fromRGB(40, 44, 56), Thickness = 1})
     local nL = mk("TextLabel", cd, {Size = UDim2.new(1, -60, 0, 24), Position = UDim2.new(0, 10, 0, 4), BackgroundTransparency = 1, Text = cfg.name, TextColor3 = cfg.color, Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
@@ -339,18 +192,17 @@ for _, cfg in ipairs(espT) do
     end
 end
 
-addTgl(pVis, "wide_fov", "Wide Camera (FOV 100)", function(v)
+addTgl(pEsp, "wide_fov", "Wide Camera (FOV 100)", function(v)
     getgenv().WideFOV = v
     cam.FieldOfView = v and 100 or 70
 end)
 
-addTgl(pVis, "fps_boost", "FPS Boost (Hide Effects)", function(v)
+addTgl(pEsp, "fps_boost", "FPS Boost (Hide Effects)", function(v)
     getgenv().FPSBoost = v
     for _, d in ipairs(workspace:GetDescendants()) do
         if d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") then d.Enabled = not v end
     end
 end)
-
 local function equip()
     local c = plr.Character
     if not c or c:FindFirstChildOfClass("Tool") then return end
@@ -440,7 +292,6 @@ local function getMushy()
     end
     return l
 end
-
 local function talkMushy(rt)
     local m = plr.PlayerGui:FindFirstChild("MainUI")
     if not m then return end
@@ -542,7 +393,6 @@ local function getNear(pos, fld, mp, b, v)
     end
     return nO, nP, mD
 end
-
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Objects")
@@ -716,4 +566,3 @@ task.spawn(function()
         end
     end
 end)
-
