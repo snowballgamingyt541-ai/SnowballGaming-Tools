@@ -31,14 +31,15 @@ local function mk(cls, parent, props)
     return obj
 end
 
--- Проверяем, не является ли клик виртуальным ударом VIM в центр экрана
+-- Блокируем И Touch, И MouseButton1, если они пришли от VIM в точку lastVimPos
 local function isFakeVimTap(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if tick() - lastVimTime < 0.45 then
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if tick() - lastVimTime < 0.5 then
             local p = Vector2.new(input.Position.X, input.Position.Y)
             local ins = GuiService:GetGuiInset()
             local pWithInset = Vector2.new(input.Position.X + ins.X, input.Position.Y + ins.Y)
-            if (p - lastVimPos).Magnitude < 60 or (pWithInset - lastVimPos).Magnitude < 60 then
+            local pMinusInset = Vector2.new(input.Position.X - ins.X, input.Position.Y - ins.Y)
+            if (p - lastVimPos).Magnitude < 75 or (pWithInset - lastVimPos).Magnitude < 75 or (pMinusInset - lastVimPos).Magnitude < 75 then
                 return true
             end
         end
@@ -184,7 +185,6 @@ local contentHolder = mk("Frame", body, {
     BackgroundTransparency = 1,
     Active = false
 })
-
 local tabs, tabBtns, tabLbls, activeTab = {}, {}, {}, nil
 
 local function switchTab(name)
@@ -340,7 +340,7 @@ local function offOthers(act)
     end
 end
 
--- Вкладка Farms (UFO Hunter возвращён на место)
+-- Вкладка Farms (UFO Hunter на своём месте)
 addTgl(pageFarms, "ice", "Ice Farm", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
 addTgl(pageFarms, "penguins", "Penguin Farm", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
 addTgl(pageFarms, "ufo", "UFO Hunter", function(v) getgenv().FarmUFO = v; if v then equip() end end)
@@ -360,7 +360,6 @@ afkC = player.Idled:Connect(function()
     end
 end)
 
--- Оригинальный клик VIM + запись точных координат lastVimPos, чтобы onTap его отсекал
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -424,7 +423,6 @@ local function getMushyList()
     end
     return list
 end
-
 local function talkToMushy(rt)
     local mUI = player.PlayerGui:FindFirstChild("MainUI")
     if not mUI then return end
@@ -647,4 +645,3 @@ task.spawn(function()
         end
     end
 end)
-
