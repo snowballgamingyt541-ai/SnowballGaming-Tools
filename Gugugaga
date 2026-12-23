@@ -2,11 +2,14 @@ local CoreGui = game:GetService("CoreGui")
 local VirtualUser = game:GetService("VirtualUser")
 local VIM = game:GetService("VirtualInputManager")
 local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local player = game.Players.LocalPlayer
 local cam = workspace.CurrentCamera
 
-if CoreGui:FindFirstChild("SnowballGamingTools") then
-    CoreGui.SnowballGamingTools:Destroy()
+local guiParent = (gethui and gethui()) or CoreGui
+if guiParent:FindFirstChild("SnowballGamingTools") then
+    guiParent.SnowballGamingTools:Destroy()
 end
 
 getgenv().FarmIce = false
@@ -25,52 +28,173 @@ local function mk(cls, parent, props)
     return obj
 end
 
-local gui = mk("ScreenGui", CoreGui, {Name = "SnowballGamingTools", ResetOnSpawn = false})
-local main = mk("Frame", gui, {
-    Size = UDim2.new(0, 240, 0, 174),
-    Position = UDim2.new(0, 15, 0.5, -87),
-    BackgroundColor3 = Color3.fromRGB(22, 24, 30),
-    BorderSizePixel = 0,
-    Active = true,
-    Draggable = true
+local gui = mk("ScreenGui", guiParent, {
+    Name = "SnowballGamingTools",
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 })
-mk("UICorner", main, {CornerRadius = UDim.new(0, 10)})
-mk("UIStroke", main, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1.5})
 
-local hdr = mk("Frame", main, {Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(30, 33, 42), BorderSizePixel = 0})
-mk("UICorner", hdr, {CornerRadius = UDim.new(0, 10)})
+local main = mk("Frame", gui, {
+    Size = UDim2.new(0, 310, 0, 235),
+    Position = UDim2.new(0.5, -155, 0.5, -117),
+    BackgroundColor3 = Color3.fromRGB(20, 21, 26),
+    BorderSizePixel = 0,
+    Active = true
+})
+mk("UICorner", main, {CornerRadius = UDim.new(0, 12)})
+mk("UIStroke", main, {Color = Color3.fromRGB(48, 52, 64), Thickness = 1.5})
+
+-- Верхняя панель (шапка)
+local hdr = mk("Frame", main, {
+    Size = UDim2.new(1, 0, 0, 38),
+    BackgroundColor3 = Color3.fromRGB(26, 28, 35),
+    BorderSizePixel = 0
+})
+mk("UICorner", hdr, {CornerRadius = UDim.new(0, 12)})
+mk("Frame", hdr, {
+    Size = UDim2.new(1, 0, 0, 10),
+    Position = UDim2.new(0, 0, 1, -10),
+    BackgroundColor3 = Color3.fromRGB(26, 28, 35),
+    BorderSizePixel = 0
+})
+
+-- Перетаскивание окна пальцем/мышью строго за шапку
+local dragging, dragInput, dragStart, startPos
+hdr.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+hdr.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
 mk("TextLabel", hdr, {
-    Size = UDim2.new(1, -68, 1, 0),
-    Position = UDim2.new(0, 10, 0, 0),
+    Size = UDim2.new(1, -76, 1, 0),
+    Position = UDim2.new(0, 12, 0, 0),
     BackgroundTransparency = 1,
     Text = "SnowballGaming Tools",
-    TextColor3 = Color3.new(1, 1, 1),
+    TextColor3 = Color3.fromRGB(240, 242, 248),
     Font = Enum.Font.GothamBold,
     TextSize = 13,
     TextXAlignment = Enum.TextXAlignment.Left
 })
 
-local minB = mk("TextButton", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -58, 0, 5), BackgroundColor3 = Color3.fromRGB(45, 49, 62), Text = "—", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13})
-mk("UICorner", minB, {CornerRadius = UDim.new(0, 6)})
-
-local clsB = mk("TextButton", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -28, 0, 5), BackgroundColor3 = Color3.fromRGB(192, 57, 43), Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13})
-mk("UICorner", clsB, {CornerRadius = UDim.new(0, 6)})
-
-local box = mk("ScrollingFrame", main, {
-    Size = UDim2.new(1, -16, 1, -44),
-    Position = UDim2.new(0, 8, 0, 40),
-    BackgroundTransparency = 1,
-    ScrollBarThickness = 4,
-    CanvasSize = UDim2.new(0, 0, 0, 0),
-    AutomaticCanvasSize = Enum.AutomaticSize.Y
+local minB = mk("TextButton", hdr, {
+    Size = UDim2.new(0, 26, 0, 26),
+    Position = UDim2.new(1, -60, 0, 6),
+    BackgroundColor3 = Color3.fromRGB(38, 41, 52),
+    Text = "—",
+    TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 13,
+    AutoButtonColor = false
 })
-mk("UIListLayout", box, {Padding = UDim.new(0, 6)})
+mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
+
+local clsB = mk("TextButton", hdr, {
+    Size = UDim2.new(0, 26, 0, 26),
+    Position = UDim2.new(1, -30, 0, 6),
+    BackgroundColor3 = Color3.fromRGB(185, 55, 50),
+    Text = "X",
+    TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 12,
+    AutoButtonColor = false
+})
+mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
+
+-- Контейнер для вкладок и контента
+local body = mk("Frame", main, {
+    Size = UDim2.new(1, 0, 1, -38),
+    Position = UDim2.new(0, 0, 0, 38),
+    BackgroundTransparency = 1
+})
+
+local tabBar = mk("Frame", body, {
+    Size = UDim2.new(1, -20, 0, 32),
+    Position = UDim2.new(0, 10, 0, 8),
+    BackgroundTransparency = 1
+})
+mk("UIListLayout", tabBar, {
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 6),
+    VerticalAlignment = Enum.VerticalAlignment.Center
+})
+
+local contentHolder = mk("Frame", body, {
+    Size = UDim2.new(1, -20, 1, -48),
+    Position = UDim2.new(0, 10, 0, 44),
+    BackgroundTransparency = 1
+})
+local tabs, tabBtns, activeTab = {}, {}, nil
+
+local function switchTab(name)
+    activeTab = name
+    for tName, page in pairs(tabs) do
+        page.Visible = (tName == name)
+        local btn = tabBtns[tName]
+        local isAct = (tName == name)
+        btn.BackgroundColor3 = isAct and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(30, 33, 42)
+        btn.TextColor3 = isAct and Color3.fromRGB(20, 21, 26) or Color3.fromRGB(180, 185, 200)
+        local stroke = btn:FindFirstChildOfClass("UIStroke")
+        if stroke then stroke.Transparency = isAct and 1 or 0.3 end
+    end
+end
+
+local function createTab(name, width)
+    local btn = mk("TextButton", tabBar, {
+        Size = UDim2.new(0, width, 0, 28),
+        BackgroundColor3 = Color3.fromRGB(30, 33, 42),
+        Text = name,
+        TextColor3 = Color3.fromRGB(180, 185, 200),
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        AutoButtonColor = false
+    })
+    mk("UICorner", btn, {CornerRadius = UDim.new(1, 0)})
+    mk("UIStroke", btn, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1})
+
+    local page = mk("ScrollingFrame", contentHolder, {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90),
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        Visible = false
+    })
+    mk("UIListLayout", page, {Padding = UDim.new(0, 6)})
+
+    tabs[name] = page
+    tabBtns[name] = btn
+    btn.MouseButton1Click:Connect(function() switchTab(name) end)
+    return page
+end
+
+local pageFarms = createTab("Farms", 82)
+local pageRaids = createTab("Raids & Quests", 116)
+local pageMisc = createTab("Misc", 78)
+switchTab("Farms")
 
 local min, afkC = false, nil
 minB.MouseButton1Click:Connect(function()
     min = not min
-    box.Visible = not min
-    main.Size = min and UDim2.new(0, 240, 0, 36) or UDim2.new(0, 240, 0, 174)
+    body.Visible = not min
+    main.Size = min and UDim2.new(0, 310, 0, 38) or UDim2.new(0, 310, 0, 235)
     minB.Text = min and "+" or "—"
 end)
 
@@ -88,26 +212,59 @@ clsB.MouseButton1Click:Connect(function()
 end)
 
 local tgl = {}
-local function addTgl(id, txt, cb)
+local function addTgl(parentPage, id, txt, cb)
     local st = false
-    local b = mk("TextButton", box, {
+    local row = mk("TextButton", parentPage, {
         Size = UDim2.new(1, -4, 0, 38),
-        BackgroundColor3 = Color3.fromRGB(36, 40, 50),
-        TextColor3 = Color3.new(1, 1, 1),
-        Font = Enum.Font.GothamSemibold,
-        TextSize = 13,
-        Text = txt .. ": OFF",
+        BackgroundColor3 = Color3.fromRGB(28, 30, 38),
+        Text = "",
+        AutoButtonColor = false,
         BorderSizePixel = 0
     })
-    mk("UICorner", b, {CornerRadius = UDim.new(0, 8)})
+    mk("UICorner", row, {CornerRadius = UDim.new(0, 8)})
+    mk("UIStroke", row, {Color = Color3.fromRGB(42, 46, 58), Thickness = 1})
+
+    mk("TextLabel", row, {
+        Size = UDim2.new(1, -60, 1, 0),
+        Position = UDim2.new(0, 12, 0, 0),
+        BackgroundTransparency = 1,
+        Text = txt,
+        TextColor3 = Color3.fromRGB(230, 233, 242),
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+
+    local pill = mk("Frame", row, {
+        Size = UDim2.new(0, 38, 0, 20),
+        Position = UDim2.new(1, -48, 0.5, -10),
+        BackgroundColor3 = Color3.fromRGB(45, 49, 62),
+        BorderSizePixel = 0
+    })
+    mk("UICorner", pill, {CornerRadius = UDim.new(1, 0)})
+
+    local knob = mk("Frame", pill, {
+        Size = UDim2.new(0, 14, 0, 14),
+        Position = UDim2.new(0, 3, 0.5, -7),
+        BackgroundColor3 = Color3.fromRGB(160, 166, 182),
+        BorderSizePixel = 0
+    })
+    mk("UICorner", knob, {CornerRadius = UDim.new(1, 0)})
+
     local function set(s)
         st = s
-        b.Text = txt .. (st and ": ON" or ": OFF")
-        b.BackgroundColor3 = st and Color3.fromRGB(39, 174, 96) or Color3.fromRGB(36, 40, 50)
+        TweenService:Create(pill, TweenInfo.new(0.18), {
+            BackgroundColor3 = st and Color3.fromRGB(36, 130, 210) or Color3.fromRGB(45, 49, 62)
+        }):Play()
+        TweenService:Create(knob, TweenInfo.new(0.18), {
+            Position = st and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7),
+            BackgroundColor3 = st and Color3.new(1, 1, 1) or Color3.fromRGB(160, 166, 182)
+        }):Play()
         cb(st)
     end
+
     tgl[id] = set
-    b.MouseButton1Click:Connect(function() set(not st) end)
+    row.MouseButton1Click:Connect(function() set(not st) end)
 end
 
 local function equip()
@@ -127,13 +284,16 @@ local function offOthers(act)
     end
 end
 
-addTgl("ice", "Auto Farm Ice", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
-addTgl("penguins", "Auto Farm Penguins", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
-addTgl("castle", "Auto Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
-addTgl("mushy", "Auto Mushy Quests", function(v) getgenv().FarmMushy = v; if v then equip(); offOthers("mushy") end end)
-addTgl("ufo", "Auto Farm UFO", function(v) getgenv().FarmUFO = v; if v then equip() end end)
-addTgl("wheel", "Auto Spin Wheel", function(v) getgenv().SpinWheel = v; if v then nextWheelCheck = 0 end end)
-addTgl("antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
+-- Заполнение вкладок красивыми названиями без "Auto"
+addTgl(pageFarms, "ice", "Ice Farm", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
+addTgl(pageFarms, "penguins", "Penguin Farm", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
+addTgl(pageFarms, "ufo", "UFO Hunter", function(v) getgenv().FarmUFO = v; if v then equip() end end)
+
+addTgl(pageRaids, "castle", "Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
+addTgl(pageRaids, "mushy", "Mushy Quests", function(v) getgenv().FarmMushy = v; if v then equip(); offOthers("mushy") end end)
+
+addTgl(pageMisc, "wheel", "Lucky Wheel", function(v) getgenv().SpinWheel = v; if v then nextWheelCheck = 0 end end)
+addTgl(pageMisc, "antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 
 afkC = player.Idled:Connect(function()
     if getgenv().AntiAFK then
@@ -141,15 +301,30 @@ afkC = player.Idled:Connect(function()
         VirtualUser:ClickButton2(Vector2.new())
     end
 end)
+
+-- Фикс клика: проходит сквозь меню (микро-скрытие GUI + VirtualUser + VIM)
 local function clk(x, y)
+    local ch = player.Character
+    local tool = ch and ch:FindFirstChildOfClass("Tool")
+    if tool then pcall(function() tool:Activate() end) end
+
     if not x then
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton1(Vector2.new())
+        end)
         local c = cam.ViewportSize / 2
         x, y = c.X, c.Y
     end
-    VIM:SendMouseMoveEvent(x, y, game)
-    VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
-    task.wait(0.05)
-    VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
+
+    local wasEnabled = gui.Enabled
+    gui.Enabled = false
+    pcall(function()
+        VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
+        task.wait(0.03)
+        VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
+    end)
+    gui.Enabled = wasEnabled
 end
 
 local function clickGuiObj(o)
@@ -192,7 +367,6 @@ local function getMushyList()
     end
     return list
 end
-
 local function talkToMushy(rt)
     local mUI = player.PlayerGui:FindFirstChild("MainUI")
     if not mUI then return end
@@ -245,9 +419,11 @@ local function doSpinWheel(rt)
     task.wait(0.4)
 
     if clickInteractWord("spin") then
-        VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-        task.wait(0.05)
-        VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+        pcall(function()
+            VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+            task.wait(0.05)
+            VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+        end)
         task.wait(0.3)
         nextWheelCheck = tick() + 1812
     else
@@ -263,6 +439,7 @@ local function getSpawn()
     end
     return Vector3.new(0, 10, 0)
 end
+
 local function getBestPart(o, body, useVis)
     if useVis then
         local best, maxVol = nil, -1
