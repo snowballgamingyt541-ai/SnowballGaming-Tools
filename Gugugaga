@@ -22,14 +22,33 @@ getgenv().SpinWheel = false
 getgenv().AntiAFK = false
 local nextWheelCheck = 0
 
+local lastVimTime = 0
+local lastVimPos = Vector2.new(-9999, -9999)
+
 local function mk(cls, parent, props)
     local obj = Instance.new(cls, parent)
     for k, v in pairs(props) do obj[k] = v end
     return obj
 end
 
+-- Проверяем, не является ли клик виртуальным ударом VIM в центр экрана
+local function isFakeVimTap(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if tick() - lastVimTime < 0.45 then
+            local p = Vector2.new(input.Position.X, input.Position.Y)
+            local ins = GuiService:GetGuiInset()
+            local pWithInset = Vector2.new(input.Position.X + ins.X, input.Position.Y + ins.Y)
+            if (p - lastVimPos).Magnitude < 60 or (pWithInset - lastVimPos).Magnitude < 60 then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function onTap(frame, callback)
     frame.InputBegan:Connect(function(input)
+        if isFakeVimTap(input) then return end
         if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
             callback()
         end
@@ -43,8 +62,8 @@ local gui = mk("ScreenGui", guiParent, {
 })
 
 local main = mk("Frame", gui, {
-    Size = UDim2.new(0, 290, 0, 225),
-    Position = UDim2.new(0, 15, 0.5, -112),
+    Size = UDim2.new(0, 310, 0, 235),
+    Position = UDim2.new(0, 15, 0.5, -117),
     BackgroundColor3 = Color3.fromRGB(20, 21, 26),
     BorderSizePixel = 0,
     Active = false
@@ -71,6 +90,7 @@ mk("Frame", hdr, {
 -- Перетаскивание окна пальцем/мышью строго за шапку
 local dragging, dragInput, dragStart, startPos
 hdr.InputBegan:Connect(function(input)
+    if isFakeVimTap(input) then return end
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = true
         dragStart = input.Position
@@ -164,6 +184,7 @@ local contentHolder = mk("Frame", body, {
     BackgroundTransparency = 1,
     Active = false
 })
+
 local tabs, tabBtns, tabLbls, activeTab = {}, {}, {}, nil
 
 local function switchTab(name)
@@ -218,16 +239,16 @@ local function createTab(name, width)
     return page
 end
 
-local pageFarms = createTab("Farms", 76)
-local pageRaids = createTab("Raids & Quests", 112)
-local pageMisc = createTab("Misc", 70)
+local pageFarms = createTab("Farms", 82)
+local pageRaids = createTab("Raids & Quests", 116)
+local pageMisc = createTab("Misc", 78)
 switchTab("Farms")
 
 local min, afkC = false, nil
 onTap(minB, function()
     min = not min
     body.Visible = not min
-    main.Size = min and UDim2.new(0, 290, 0, 38) or UDim2.new(0, 290, 0, 225)
+    main.Size = min and UDim2.new(0, 310, 0, 38) or UDim2.new(0, 310, 0, 235)
     minTxt.Text = min and "+" or "—"
 end)
 
@@ -319,16 +340,16 @@ local function offOthers(act)
     end
 end
 
--- Вкладка Farms (только 2 пункта)
+-- Вкладка Farms (UFO Hunter возвращён на место)
 addTgl(pageFarms, "ice", "Ice Farm", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
 addTgl(pageFarms, "penguins", "Penguin Farm", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
+addTgl(pageFarms, "ufo", "UFO Hunter", function(v) getgenv().FarmUFO = v; if v then equip() end end)
 
 -- Вкладка Raids & Quests
 addTgl(pageRaids, "castle", "Castle Raid", function(v) getgenv().FarmCastleRaid = v; if v then equip(); offOthers("castle") end end)
 addTgl(pageRaids, "mushy", "Mushy Quests", function(v) getgenv().FarmMushy = v; if v then equip(); offOthers("mushy") end end)
 
--- Вкладка Misc (UFO Hunter перенесён сюда)
-addTgl(pageMisc, "ufo", "UFO Hunter", function(v) getgenv().FarmUFO = v; if v then equip() end end)
+-- Вкладка Misc
 addTgl(pageMisc, "wheel", "Lucky Wheel", function(v) getgenv().SpinWheel = v; if v then nextWheelCheck = 0 end end)
 addTgl(pageMisc, "antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 
@@ -339,12 +360,15 @@ afkC = player.Idled:Connect(function()
     end
 end)
 
--- Оригинальный рабочий клик через VIM (чтобы лёд и цели гарантированно ломались)
+-- Оригинальный клик VIM + запись точных координат lastVimPos, чтобы onTap его отсекал
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
         x, y = c.X, c.Y
     end
+    lastVimTime = tick()
+    lastVimPos = Vector2.new(x, y)
+
     local curPage = activeTab and tabs[activeTab]
     if curPage then curPage.ScrollingEnabled = false end
 
@@ -352,8 +376,10 @@ local function clk(x, y)
         VIM:SendMouseMoveEvent(x, y, game)
         VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
         task.wait(0.05)
+        lastVimTime = tick()
         VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
+    lastVimTime = tick()
 
     if curPage then curPage.ScrollingEnabled = true end
 end
@@ -398,6 +424,7 @@ local function getMushyList()
     end
     return list
 end
+
 local function talkToMushy(rt)
     local mUI = player.PlayerGui:FindFirstChild("MainUI")
     if not mUI then return end
@@ -620,3 +647,4 @@ task.spawn(function()
         end
     end
 end)
+
