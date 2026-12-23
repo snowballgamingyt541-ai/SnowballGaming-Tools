@@ -646,17 +646,18 @@ task.spawn(function()
             for _, nm in ipairs(list) do
                 local lnm = nm:lower():gsub("s$", "")
                 if lnm == "shark tooth" then
-                    local o, p = getNear(rt.Position, fld, {["sir shark"] = true}, false, false)
+                    local o, p = getNear(rt.Position, fld, {["sir shark"] = true}, false, true)
                     if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, function() return anyEvent(fld) end) break end
                     o, p = getNear(rt.Position, fld, {["shark figure"] = true}, false, false)
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, 0.6, function() return anyEvent(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false, false) ~= nil end) break end
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, 0.6, function() return anyEvent(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false, true) ~= nil end) break end
                 else
                     local isFlower = (lnm == "yellow petal")
-                    local useVis = lnm:find("guard") or lnm:find("spider") or isFlower
+                    local isStone = (lnm == "stone")
+                    local useVis = lnm:find("guard") or lnm:find("spider") or isFlower or isStone
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false, useVis)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil or useVis
-                        runFarm(rt, o, p, "FarmMushy", 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, isFlower)
+                        runFarm(rt, o, p, "FarmMushy", isStone and 5.5 or 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, isFlower)
                         break
                     end
                 end
