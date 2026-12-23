@@ -21,11 +21,22 @@ getgenv().FarmUFO = false
 getgenv().SpinWheel = false
 getgenv().AntiAFK = false
 local nextWheelCheck = 0
+local isAutoClicking = false
 
 local function mk(cls, parent, props)
     local obj = Instance.new(cls, parent)
     for k, v in pairs(props) do obj[k] = v end
     return obj
+end
+
+-- Вспомогательная функция: нажатие на Frame без перехвата кликов (пропускает клик сквозь UI)
+local function onTap(frame, callback)
+    frame.InputBegan:Connect(function(input)
+        if isAutoClicking then return end
+        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            callback()
+        end
+    end)
 end
 
 local gui = mk("ScreenGui", guiParent, {
@@ -39,7 +50,7 @@ local main = mk("Frame", gui, {
     Position = UDim2.new(0.5, -155, 0.5, -117),
     BackgroundColor3 = Color3.fromRGB(20, 21, 26),
     BorderSizePixel = 0,
-    Active = true
+    Active = false
 })
 mk("UICorner", main, {CornerRadius = UDim.new(0, 12)})
 mk("UIStroke", main, {Color = Color3.fromRGB(48, 52, 64), Thickness = 1.5})
@@ -48,19 +59,22 @@ mk("UIStroke", main, {Color = Color3.fromRGB(48, 52, 64), Thickness = 1.5})
 local hdr = mk("Frame", main, {
     Size = UDim2.new(1, 0, 0, 38),
     BackgroundColor3 = Color3.fromRGB(26, 28, 35),
-    BorderSizePixel = 0
+    BorderSizePixel = 0,
+    Active = false
 })
 mk("UICorner", hdr, {CornerRadius = UDim.new(0, 12)})
 mk("Frame", hdr, {
     Size = UDim2.new(1, 0, 0, 10),
     Position = UDim2.new(0, 0, 1, -10),
     BackgroundColor3 = Color3.fromRGB(26, 28, 35),
-    BorderSizePixel = 0
+    BorderSizePixel = 0,
+    Active = false
 })
 
--- Перетаскивание окна пальцем/мышью строго за шапку
+-- Перетаскивание окна пальцем/мышью строго за шапку (игнорирует авто-клики)
 local dragging, dragInput, dragStart, startPos
 hdr.InputBegan:Connect(function(input)
+    if isAutoClicking then return end
     if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = true
         dragStart = input.Position
@@ -90,44 +104,57 @@ mk("TextLabel", hdr, {
     TextColor3 = Color3.fromRGB(240, 242, 248),
     Font = Enum.Font.GothamBold,
     TextSize = 13,
-    TextXAlignment = Enum.TextXAlignment.Left
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Active = false
 })
 
-local minB = mk("TextButton", hdr, {
+local minB = mk("Frame", hdr, {
     Size = UDim2.new(0, 26, 0, 26),
     Position = UDim2.new(1, -60, 0, 6),
     BackgroundColor3 = Color3.fromRGB(38, 41, 52),
+    Active = false
+})
+mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
+local minTxt = mk("TextLabel", minB, {
+    Size = UDim2.new(1, 0, 1, 0),
+    BackgroundTransparency = 1,
     Text = "—",
     TextColor3 = Color3.new(1, 1, 1),
     Font = Enum.Font.GothamBold,
     TextSize = 13,
-    AutoButtonColor = false
+    Active = false
 })
-mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
 
-local clsB = mk("TextButton", hdr, {
+local clsB = mk("Frame", hdr, {
     Size = UDim2.new(0, 26, 0, 26),
     Position = UDim2.new(1, -30, 0, 6),
     BackgroundColor3 = Color3.fromRGB(185, 55, 50),
+    Active = false
+})
+mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
+mk("TextLabel", clsB, {
+    Size = UDim2.new(1, 0, 1, 0),
+    BackgroundTransparency = 1,
     Text = "X",
     TextColor3 = Color3.new(1, 1, 1),
     Font = Enum.Font.GothamBold,
     TextSize = 12,
-    AutoButtonColor = false
+    Active = false
 })
-mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
 
 -- Контейнер для вкладок и контента
 local body = mk("Frame", main, {
     Size = UDim2.new(1, 0, 1, -38),
     Position = UDim2.new(0, 0, 0, 38),
-    BackgroundTransparency = 1
+    BackgroundTransparency = 1,
+    Active = false
 })
 
 local tabBar = mk("Frame", body, {
     Size = UDim2.new(1, -20, 0, 32),
     Position = UDim2.new(0, 10, 0, 8),
-    BackgroundTransparency = 1
+    BackgroundTransparency = 1,
+    Active = false
 })
 mk("UIListLayout", tabBar, {
     FillDirection = Enum.FillDirection.Horizontal,
@@ -138,35 +165,43 @@ mk("UIListLayout", tabBar, {
 local contentHolder = mk("Frame", body, {
     Size = UDim2.new(1, -20, 1, -48),
     Position = UDim2.new(0, 10, 0, 44),
-    BackgroundTransparency = 1
+    BackgroundTransparency = 1,
+    Active = false
 })
-local tabs, tabBtns, activeTab = {}, {}, nil
+local tabs, tabBtns, tabLbls, activeTab = {}, {}, {}, nil
 
 local function switchTab(name)
     activeTab = name
     for tName, page in pairs(tabs) do
         page.Visible = (tName == name)
         local btn = tabBtns[tName]
+        local lbl = tabLbls[tName]
         local isAct = (tName == name)
         btn.BackgroundColor3 = isAct and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(30, 33, 42)
-        btn.TextColor3 = isAct and Color3.fromRGB(20, 21, 26) or Color3.fromRGB(180, 185, 200)
+        lbl.TextColor3 = isAct and Color3.fromRGB(20, 21, 26) or Color3.fromRGB(180, 185, 200)
         local stroke = btn:FindFirstChildOfClass("UIStroke")
         if stroke then stroke.Transparency = isAct and 1 or 0.3 end
     end
 end
 
 local function createTab(name, width)
-    local btn = mk("TextButton", tabBar, {
+    local btn = mk("Frame", tabBar, {
         Size = UDim2.new(0, width, 0, 28),
         BackgroundColor3 = Color3.fromRGB(30, 33, 42),
+        Active = false
+    })
+    mk("UICorner", btn, {CornerRadius = UDim.new(1, 0)})
+    mk("UIStroke", btn, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1})
+
+    local lbl = mk("TextLabel", btn, {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
         Text = name,
         TextColor3 = Color3.fromRGB(180, 185, 200),
         Font = Enum.Font.GothamBold,
         TextSize = 12,
-        AutoButtonColor = false
+        Active = false
     })
-    mk("UICorner", btn, {CornerRadius = UDim.new(1, 0)})
-    mk("UIStroke", btn, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1})
 
     local page = mk("ScrollingFrame", contentHolder, {
         Size = UDim2.new(1, 0, 1, 0),
@@ -175,13 +210,15 @@ local function createTab(name, width)
         ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90),
         CanvasSize = UDim2.new(0, 0, 0, 0),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        Visible = false
+        Visible = false,
+        Active = false
     })
     mk("UIListLayout", page, {Padding = UDim.new(0, 6)})
 
     tabs[name] = page
     tabBtns[name] = btn
-    btn.MouseButton1Click:Connect(function() switchTab(name) end)
+    tabLbls[name] = lbl
+    onTap(btn, function() switchTab(name) end)
     return page
 end
 
@@ -191,14 +228,14 @@ local pageMisc = createTab("Misc", 78)
 switchTab("Farms")
 
 local min, afkC = false, nil
-minB.MouseButton1Click:Connect(function()
+onTap(minB, function()
     min = not min
     body.Visible = not min
     main.Size = min and UDim2.new(0, 310, 0, 38) or UDim2.new(0, 310, 0, 235)
-    minB.Text = min and "+" or "—"
+    minTxt.Text = min and "+" or "—"
 end)
 
-clsB.MouseButton1Click:Connect(function()
+onTap(clsB, function()
     getgenv().FarmIce = false
     getgenv().FarmPenguins = false
     getgenv().FarmCastleRaid = false
@@ -214,12 +251,11 @@ end)
 local tgl = {}
 local function addTgl(parentPage, id, txt, cb)
     local st = false
-    local row = mk("TextButton", parentPage, {
+    local row = mk("Frame", parentPage, {
         Size = UDim2.new(1, -4, 0, 38),
         BackgroundColor3 = Color3.fromRGB(28, 30, 38),
-        Text = "",
-        AutoButtonColor = false,
-        BorderSizePixel = 0
+        BorderSizePixel = 0,
+        Active = false
     })
     mk("UICorner", row, {CornerRadius = UDim.new(0, 8)})
     mk("UIStroke", row, {Color = Color3.fromRGB(42, 46, 58), Thickness = 1})
@@ -232,14 +268,16 @@ local function addTgl(parentPage, id, txt, cb)
         TextColor3 = Color3.fromRGB(230, 233, 242),
         Font = Enum.Font.GothamSemibold,
         TextSize = 13,
-        TextXAlignment = Enum.TextXAlignment.Left
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Active = false
     })
 
     local pill = mk("Frame", row, {
         Size = UDim2.new(0, 38, 0, 20),
         Position = UDim2.new(1, -48, 0.5, -10),
         BackgroundColor3 = Color3.fromRGB(45, 49, 62),
-        BorderSizePixel = 0
+        BorderSizePixel = 0,
+        Active = false
     })
     mk("UICorner", pill, {CornerRadius = UDim.new(1, 0)})
 
@@ -247,7 +285,8 @@ local function addTgl(parentPage, id, txt, cb)
         Size = UDim2.new(0, 14, 0, 14),
         Position = UDim2.new(0, 3, 0.5, -7),
         BackgroundColor3 = Color3.fromRGB(160, 166, 182),
-        BorderSizePixel = 0
+        BorderSizePixel = 0,
+        Active = false
     })
     mk("UICorner", knob, {CornerRadius = UDim.new(1, 0)})
 
@@ -264,7 +303,7 @@ local function addTgl(parentPage, id, txt, cb)
     end
 
     tgl[id] = set
-    row.MouseButton1Click:Connect(function() set(not st) end)
+    onTap(row, function() set(not st) end)
 end
 
 local function equip()
@@ -284,7 +323,6 @@ local function offOthers(act)
     end
 end
 
--- Заполнение вкладок красивыми названиями без "Auto"
 addTgl(pageFarms, "ice", "Ice Farm", function(v) getgenv().FarmIce = v; if v then equip(); offOthers("ice") end end)
 addTgl(pageFarms, "penguins", "Penguin Farm", function(v) getgenv().FarmPenguins = v; if v then equip(); offOthers("penguins") end end)
 addTgl(pageFarms, "ufo", "UFO Hunter", function(v) getgenv().FarmUFO = v; if v then equip() end end)
@@ -302,7 +340,7 @@ afkC = player.Idled:Connect(function()
     end
 end)
 
--- Фикс клика: проходит сквозь меню (микро-скрытие GUI + VirtualUser + VIM)
+-- Клик проходит сквозь меню без его скрытия и не цепляет скролл/кнопки
 local function clk(x, y)
     local ch = player.Character
     local tool = ch and ch:FindFirstChildOfClass("Tool")
@@ -317,14 +355,18 @@ local function clk(x, y)
         x, y = c.X, c.Y
     end
 
-    local wasEnabled = gui.Enabled
-    gui.Enabled = false
+    isAutoClicking = true
+    local curPage = activeTab and tabs[activeTab]
+    if curPage then curPage.ScrollingEnabled = false end
+
     pcall(function()
         VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
         task.wait(0.03)
         VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
-    gui.Enabled = wasEnabled
+
+    if curPage then curPage.ScrollingEnabled = true end
+    isAutoClicking = false
 end
 
 local function clickGuiObj(o)
