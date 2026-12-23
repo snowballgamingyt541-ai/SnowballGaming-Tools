@@ -533,18 +533,20 @@ local function getNear(pos, fld, map, body, useVis)
     end
     return nO, nP, mD
 end
-local function stickTo(rt, p, y, dur, flag, o)
+local function stickTo(rt, p, y, dur, flag, o, sideOffset)
     local el = 0
+    local off = sideOffset or Vector3.new(0, y, 0)
     while el < dur and getgenv()[flag] and o.Parent and p.Parent and gui.Parent do
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
+        rt.CFrame = CFrame.new(p.Position + off)
         task.wait(0.05)
         el += 0.05
     end
 end
 
-local function runFarm(rt, o, p, flag, y, maxT, wt, chk, underFeet)
-    stickTo(rt, p, y, wt, flag, o)
+local function runFarm(rt, o, p, flag, y, maxT, wt, chk, isFlower)
+    local off = isFlower and Vector3.new(1.8, 2.5, 0) or Vector3.new(0, y, 0)
+    stickTo(rt, p, y, wt, flag, o, off)
     local t = 0
     while o.Parent and p.Parent and getgenv()[flag] and gui.Parent and t < maxT do
         if chk and chk() then break end
@@ -552,20 +554,14 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, chk, underFeet)
         if th and th.Health <= 0 then break end
         equip()
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
-        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
-        if underFeet then
-            local feetPos = rt.Position - Vector3.new(0, y, 0)
-            local scr, vis = cam:WorldToViewportPoint(feetPos)
-            if vis then
-                clk(scr.X, scr.Y)
-            else
-                clk()
-            end
+        rt.CFrame = CFrame.new(p.Position + off)
+        if isFlower then
+            cam.CFrame = CFrame.lookAt(p.Position + Vector3.new(1.8, 6.5, 1.8), p.Position)
         else
-            clk()
+            cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
         end
-        stickTo(rt, p, y, 0.45, flag, o)
+        clk()
+        stickTo(rt, p, y, 0.45, flag, o, off)
         t += 0.5
     end
 end
@@ -647,7 +643,7 @@ task.spawn(function()
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false, useVis)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil or useVis
-                        runFarm(rt, o, p, "FarmMushy", isFlower and 2.8 or 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, isFlower)
+                        runFarm(rt, o, p, "FarmMushy", 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, isFlower)
                         break
                     end
                 end
