@@ -155,8 +155,7 @@ end
 local function aimAndClick(worldPos)
     local sp, onScreen = cam:WorldToViewportPoint(worldPos)
     if onScreen and sp.Z > 0 then
-        local ins = GuiService:GetGuiInset()
-        clk(sp.X + ins.X, sp.Y + ins.Y)
+        clk(sp.X, sp.Y)
     else
         clk()
     end
@@ -273,8 +272,8 @@ local function getSpawn()
     end
     return Vector3.new(0, 10, 0)
 end
-local function getTargetPos(o, fallbackPart)
-    if o:IsA("Model") then
+local function getTargetPos(o, p, useVis)
+    if useVis and o:IsA("Model") then
         local sum, cnt = Vector3.zero, 0
         for _, v in ipairs(o:GetDescendants()) do
             if v:IsA("BasePart") and v.Transparency < 0.9 and v.Name ~= "HumanoidRootPart" and v.Name ~= "BOTTOM" then
@@ -284,18 +283,18 @@ local function getTargetPos(o, fallbackPart)
         end
         if cnt > 0 then return sum / cnt end
     end
-    return fallbackPart.Position
+    return p.Position
 end
 
-local function getNear(pos, fld, map)
+local function getNear(pos, fld, map, body, forceVis)
     local nO, nP, mD = nil, nil, math.huge
     for _, o in ipairs(fld:GetChildren()) do
         if map[o.Name] or map[o.Name:lower()] then
             local hm = o:FindFirstChildOfClass("Humanoid")
             if not hm or hm.Health > 0 then
-                local p = o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)
+                local p = body and (o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)) or (o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true))
                 if p then
-                    local tp = getTargetPos(o, p)
+                    local tp = getTargetPos(o, p, forceVis)
                     local d = (tp - pos).Magnitude
                     if d < mD then mD, nO, nP = d, o, p end
                 end
@@ -305,10 +304,10 @@ local function getNear(pos, fld, map)
     return nO, nP, mD
 end
 
-local function stickTo(rt, o, p, y, dur, flag)
+local function stickTo(rt, o, p, y, vis, dur, flag)
     local el = 0
     while el < dur and getgenv()[flag] and o.Parent and gui.Parent do
-        local pos = getTargetPos(o, p)
+        local pos = getTargetPos(o, p, vis)
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(pos + Vector3.new(0, y, 0))
         task.wait(0.05)
@@ -316,20 +315,20 @@ local function stickTo(rt, o, p, y, dur, flag)
     end
 end
 
-local function runFarm(rt, o, p, flag, y, maxT, wt, chk)
-    stickTo(rt, o, p, y, wt, flag)
+local function runFarm(rt, o, p, flag, y, maxT, wt, chk, vis)
+    stickTo(rt, o, p, y, vis, wt, flag)
     local t = 0
     while o.Parent and getgenv()[flag] and gui.Parent and t < maxT do
         if chk and chk() then break end
         local th = o:FindFirstChildOfClass("Humanoid")
         if th and th.Health <= 0 then break end
         equip()
-        local pos = getTargetPos(o, p)
+        local pos = getTargetPos(o, p, vis)
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(pos + Vector3.new(0, y, 0))
         cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 2), pos)
         aimAndClick(pos)
-        stickTo(rt, o, p, y, 0.45, flag)
+        stickTo(rt, o, p, y, vis, 0.45, flag)
         t += 0.5
     end
 end
@@ -343,7 +342,7 @@ local resMap = {
 
 local function ufoReady(fld)
     if not getgenv().FarmUFO or getgenv().FarmCastleRaid or getgenv().FarmMineRaid then return false end
-    local o, p = getNear(Vector3.zero, fld, {UFO = true})
+    local o, p = getNear(Vector3.zero, fld, {UFO = true}, false, true)
     return o ~= nil and p ~= nil
 end
 
@@ -361,11 +360,11 @@ task.spawn(function()
         if wheelReady() then
             doSpinWheel(rt)
         elseif ufoReady(fld) then
-            local o, p = getNear(rt.Position, fld, {UFO = true})
+            local o, p = getNear(rt.Position, fld, {UFO = true}, false, true)
             if o and p then
                 local inAntarctica = getgenv().FarmIce or getgenv().FarmPenguins
                 if not inAntarctica then
-                    local _, iceP = getNear(rt.Position, fld, {["Ice Blocks"] = true})
+                    local _, iceP = getNear(rt.Position, fld, {["Ice Blocks"] = true}, false, false)
                     if iceP then
                         rt.AssemblyLinearVelocity = Vector3.zero
                         rt.CFrame = CFrame.new(iceP.Position + Vector3.new(0, 6, 0))
@@ -373,43 +372,44 @@ task.spawn(function()
                     end
                 end
                 if getgenv().FarmUFO and o.Parent and gui.Parent then
-                    runFarm(rt, o, p, "FarmUFO", 9, 60, 0.4, function() return wheelReady() end)
+                    runFarm(rt, o, p, "FarmUFO", 9, 60, 0.4, function() return wheelReady() end, true)
                 end
             end
         elseif getgenv().FarmIce then
-            local o, p, d = getNear(rt.Position, fld, {["Ice Blocks"] = true})
-            if o and p then runFarm(rt, o, p, "FarmIce", 6, 15, d <= 35 and 0.6 or 0.7, function() return anyEvent(fld) end) end
+            local o, p, d = getNear(rt.Position, fld, {["Ice Blocks"] = true}, false, false)
+            if o and p then runFarm(rt, o, p, "FarmIce", 6, 15, d <= 35 and 0.6 or 0.7, function() return anyEvent(fld) end, false) end
         elseif getgenv().FarmPenguins then
-            local o, p = getNear(rt.Position, fld, {["THE Penguin"] = true})
+            local o, p = getNear(rt.Position, fld, {["THE Penguin"] = true}, false, false)
             local isP = true
-            if not (o and p) then o, p = getNear(rt.Position, fld, {["Ice Golem"] = true}); isP = false end
+            if not (o and p) then o, p = getNear(rt.Position, fld, {["Ice Golem"] = true}, false, false); isP = false end
             if o and p then
                 rt.AssemblyLinearVelocity = Vector3.zero
                 rt.CFrame = CFrame.new(getSpawn())
                 task.wait(0.15)
                 runFarm(rt, o, p, "FarmPenguins", 8, isP and 20 or 30, 0.4, function()
                     if anyEvent(fld) then return true end
-                    return not isP and getNear(rt.Position, fld, {["THE Penguin"] = true}) ~= nil
-                end)
+                    return not isP and getNear(rt.Position, fld, {["THE Penguin"] = true}, false, false) ~= nil
+                end, false)
             end
         elseif getgenv().FarmCastleRaid then
-            local o, p = getNear(rt.Position, fld, mobs)
-            if o and p then runFarm(rt, o, p, "FarmCastleRaid", 5.5, 30, 0.25) end
+            local o, p = getNear(rt.Position, fld, mobs, true, false)
+            if o and p then runFarm(rt, o, p, "FarmCastleRaid", 5.5, 30, 0.25, nil, false) end
         elseif getgenv().FarmMushy then
             local list = getMushyList()
             if #list == 0 then talkToMushy(rt); continue end
             for _, nm in ipairs(list) do
                 local lnm = nm:lower():gsub("s$", "")
                 if lnm == "shark tooth" then
-                    local o, p = getNear(rt.Position, fld, {["sir shark"] = true})
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, function() return anyEvent(fld) end) break end
-                    o, p = getNear(rt.Position, fld, {["shark figure"] = true})
-                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, 0.6, function() return anyEvent(fld) or getNear(rt.Position, fld, {["sir shark"] = true}) ~= nil end) break end
+                    local o, p = getNear(rt.Position, fld, {["sir shark"] = true}, false, false)
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 8, 25, 0.4, function() return anyEvent(fld) end, false) break end
+                    o, p = getNear(rt.Position, fld, {["shark figure"] = true}, false, false)
+                    if o and p then runFarm(rt, o, p, "FarmMushy", 6, 15, 0.6, function() return anyEvent(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false, false) ~= nil end, false) break end
                 else
-                    local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true})
+                    local useVis = lnm:find("guard") or lnm:find("spider") or lnm == "yellow petal"
+                    local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false, useVis)
                     if o and p then
-                        local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil
-                        runFarm(rt, o, p, "FarmMushy", 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end)
+                        local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil or useVis
+                        runFarm(rt, o, p, "FarmMushy", 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, useVis)
                         break
                     end
                 end
