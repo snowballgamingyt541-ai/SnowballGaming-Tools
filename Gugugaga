@@ -543,7 +543,7 @@ local function stickTo(rt, p, y, dur, flag, o)
     end
 end
 
-local function runFarm(rt, o, p, flag, y, maxT, wt, chk, exactAim)
+local function runFarm(rt, o, p, flag, y, maxT, wt, chk, underFeet)
     stickTo(rt, p, y, wt, flag, o)
     local t = 0
     while o.Parent and p.Parent and getgenv()[flag] and gui.Parent and t < maxT do
@@ -553,18 +553,16 @@ local function runFarm(rt, o, p, flag, y, maxT, wt, chk, exactAim)
         equip()
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
-        if exactAim then
-            cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(2, 6, 2), p.Position)
-            task.wait(0.03)
-            local scr, vis = cam:WorldToViewportPoint(p.Position)
+        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
+        if underFeet then
+            local feetPos = rt.Position - Vector3.new(0, y, 0)
+            local scr, vis = cam:WorldToViewportPoint(feetPos)
             if vis then
-                local ins = GuiService:GetGuiInset()
-                clk(scr.X + ins.X, scr.Y + ins.Y)
+                clk(scr.X, scr.Y)
             else
                 clk()
             end
         else
-            cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
             clk()
         end
         stickTo(rt, p, y, 0.45, flag, o)
@@ -649,7 +647,7 @@ task.spawn(function()
                     local o, p, d = getNear(rt.Position, fld, resMap[lnm] or {[nm] = true, [nm:gsub("s$", "")] = true}, false, useVis)
                     if o and p then
                         local isAlive = o:FindFirstChildOfClass("Humanoid") ~= nil or useVis
-                        runFarm(rt, o, p, "FarmMushy", isFlower and 3.5 or 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, isFlower)
+                        runFarm(rt, o, p, "FarmMushy", isFlower and 2.8 or 6, isAlive and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEvent(fld) end, isFlower)
                         break
                     end
                 end
