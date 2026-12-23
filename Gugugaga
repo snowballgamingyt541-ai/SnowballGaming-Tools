@@ -1,4 +1,6 @@
-local CG, VU, VIM, GS, UIS, TS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService")
+local SCRIPT_URL = "https://raw.githubusercontent.com/snowballgamingyt541-ai/SnowballGaming-Tools/refs/heads/main/Gugugaga"
+
+local CG, VU, VIM, GS, UIS, TS, TCS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("TextChatService")
 local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
@@ -6,6 +8,7 @@ if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Dest
 for _, k in ipairs({"FarmIce", "FarmPenguins", "FarmCastleRaid", "FarmMineRaid", "FarmMushy", "FarmUFO", "SpinWheel", "AntiAFK", "BossESP", "WideFOV", "FPSBoost"}) do
     getgenv()[k] = false
 end
+getgenv().AutoRejoin = true
 local nWheel, lVimT, lVimP = 0, 0, Vector2.new(-9999, -9999)
 
 local espT = {
@@ -23,6 +26,20 @@ local function mk(c, p, pr)
     local o = Instance.new(c, p)
     for k, v in pairs(pr) do o[k] = v end
     return o
+end
+
+local function chatNotify(msg, col)
+    pcall(function()
+        if TCS.ChatVersion == Enum.ChatVersion.TextChatService then
+            local ch = TCS:FindFirstChild("TextChannels") and TCS.TextChannels:FindFirstChild("RBXGeneral")
+            if ch then
+                local hex = string.format("#%02X%02X%02X", math.floor(col.R * 255), math.floor(col.G * 255), math.floor(col.B * 255))
+                ch:DisplaySystemMessage('<font color="' .. hex .. '"><b>' .. msg .. '</b></font>')
+                return
+            end
+        end
+        game:GetService("StarterGui"):SetCore("ChatMakeSystemMessage", {Text = msg, Color = col, Font = Enum.Font.GothamBold, TextSize = 15})
+    end)
 end
 
 local function fakeTap(i)
@@ -110,7 +127,7 @@ end
 local pFarm, pRaid, pEsp, pMisc = mkTab("Farms", 68), mkTab("Raids & Quests", 106), mkTab("ESP", 60), mkTab("Misc", 66)
 swTab("Farms")
 
-local min, afkC = false, nil
+local min, afkC, errC = false, nil, nil
 onTap(minB, function()
     min = not min
     body.Visible = not min
@@ -125,12 +142,13 @@ local function clrEsp()
 end
 
 onTap(clsB, function()
-    for _, k in ipairs({"FarmIce", "FarmPenguins", "FarmCastleRaid", "FarmMineRaid", "FarmMushy", "FarmUFO", "SpinWheel", "AntiAFK", "BossESP", "WideFOV", "FPSBoost"}) do
+    for _, k in ipairs({"FarmIce", "FarmPenguins", "FarmCastleRaid", "FarmMineRaid", "FarmMushy", "FarmUFO", "SpinWheel", "AntiAFK", "AutoRejoin", "BossESP", "WideFOV", "FPSBoost"}) do
         getgenv()[k] = false
     end
     cam.FieldOfView = 70
     clrEsp()
     if afkC then afkC:Disconnect() end
+    if errC then errC:Disconnect() end
     gui:Destroy()
 end)
 
@@ -232,6 +250,16 @@ afkC = plr.Idled:Connect(function()
         VU:CaptureController()
         VU:ClickButton2(Vector2.new())
     end
+end)
+
+errC = GS.ErrorMessageChanged:Connect(function()
+    if not getgenv().AutoRejoin then return end
+    local qot = queue_on_teleport or (syn and syn.queue_on_teleport)
+    if qot and SCRIPT_URL:find("^http") then
+        pcall(qot, 'repeat task.wait() until game:IsLoaded() loadstring(game:HttpGet("' .. SCRIPT_URL .. '?v=' .. tostring(tick()) .. '"))()')
+    end
+    task.wait(1.5)
+    pcall(function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, plr) end)
 end)
 
 local function clk(x, y)
@@ -429,8 +457,13 @@ task.spawn(function()
                 end
                 local pt = getPart(o, false, true)
                 if pt then
+                    local dist = rt and math.floor((pt.Position - rt.Position).Magnitude) or 0
                     if not hl then
                         hl = mk("Highlight", o, {Name = "SBG_ESP", DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, FillTransparency = 0.65, OutlineTransparency = 0})
+                        if not o:GetAttribute("SBG_Announced") then
+                            o:SetAttribute("SBG_Announced", true)
+                            chatNotify("[ESP] " .. mCfg.name .. " заспавнился! (" .. dist .. "m)", mCfg.color)
+                        end
                     end
                     hl.FillColor, hl.OutlineColor = mCfg.color, mCfg.color
                     if not tg then
@@ -439,7 +472,7 @@ task.spawn(function()
                     end
                     local l = tg:FindFirstChild("Lbl")
                     if l then
-                        l.Text = mCfg.name .. " [" .. (rt and math.floor((pt.Position - rt.Position).Magnitude) or 0) .. "m]"
+                        l.Text = mCfg.name .. " [" .. dist .. "m]"
                         l.TextColor3 = mCfg.color
                     end
                 end
@@ -519,10 +552,16 @@ task.spawn(function()
         if not (rt and hm and hm.Health > 0 and fld) then continue end
         if getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmCastleRaid or getgenv().FarmMineRaid or getgenv().FarmMushy or getgenv().FarmUFO then equip() end
         if wReady() then
+            local savedCF = rt.CFrame
             spinW(rt)
+            if alive(rt) and (getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmMushy) then
+                rt.AssemblyLinearVelocity = Vector3.zero
+                rt.CFrame = savedCF
+            end
         elseif ufoRdy(fld) then
             local o, p = getNear(rt.Position, fld, {UFO = true}, false, true)
             if o and p then
+                local savedCF = rt.CFrame
                 if (rt.Position - p.Position).Magnitude > 120 then
                     local _, iP = getNear(rt.Position, fld, {["Ice Blocks"] = true}, false, false)
                     if iP then
@@ -533,6 +572,10 @@ task.spawn(function()
                 end
                 if getgenv().FarmUFO and o.Parent and gui.Parent and alive(rt) then
                     runF(rt, o, p, "FarmUFO", 9, 60, 0.4, function() return wReady() end)
+                    if alive(rt) and (getgenv().FarmIce or getgenv().FarmPenguins or getgenv().FarmMushy) then
+                        rt.AssemblyLinearVelocity = Vector3.zero
+                        rt.CFrame = savedCF
+                    end
                 end
             end
         elseif getgenv().FarmIce then
