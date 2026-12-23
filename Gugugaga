@@ -70,7 +70,7 @@ UIS.InputChanged:Connect(function(i)
     end
 end)
 
-mk("TextLabel", hdr, {Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming Tools", TextColor3 = Color3.fromRGB(240, 242, 248), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
+mk("TextLabel", hdr, {Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming's tools", TextColor3 = Color3.fromRGB(240, 242, 248), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
 local minB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -60, 0, 6), BackgroundColor3 = Color3.fromRGB(38, 41, 52), Active = false})
 mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
 local minT = mk("TextLabel", minB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "—", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13, Active = false})
@@ -359,7 +359,19 @@ local function getSp()
     return Vector3.new(0, 10, 0)
 end
 
-local function getPart(o, b, v)
+local function getPart(o, b, v, topCap)
+    if topCap then
+        local topP, maxY = nil, -math.huge
+        for _, x in ipairs(o:GetDescendants()) do
+            if x:IsA("BasePart") and x.Transparency < 0.8 and x.Name ~= "HumanoidRootPart" and x.Name ~= "BOTTOM" then
+                local topY = x.Position.Y + x.Size.Y * 0.5
+                if topY > maxY then
+                    maxY, topP = topY, x
+                end
+            end
+        end
+        if topP then return topP end
+    end
     if v then
         local bst, mV = nil, -1
         for _, x in ipairs(o:GetDescendants()) do
@@ -376,14 +388,14 @@ local function getPart(o, b, v)
     return o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true)
 end
 
-local function getNear(pos, fld, mp, b, v)
+local function getNear(pos, fld, mp, b, v, topCap)
     local nO, nP, mD = nil, nil, math.huge
     for _, o in ipairs(fld:GetChildren()) do
         local ln = o.Name:lower()
         if not ln:find("ghost king") and (mp[o.Name] or mp[ln]) then
             local hm = o:FindFirstChildOfClass("Humanoid")
             if not hm or hm.Health > 0 then
-                local p = getPart(o, b, v)
+                local p = getPart(o, b, v, topCap)
                 if p then
                     local d = (p.Position - pos).Magnitude
                     if d < mD then mD, nO, nP = d, o, p end
@@ -554,10 +566,11 @@ task.spawn(function()
                     if o and p then runF(rt, o, p, "FarmMushy", 6, 15, 0.6, function() return anyEv(fld) or getNear(rt.Position, fld, {["sir shark"] = true}, false, true) ~= nil end) break end
                 else
                     local isFl, isSt = (ln == "yellow petal"), (ln == "stone")
-                    local uV = ln:find("guard") or ln:find("spider") or isFl or isSt
-                    local o, p, d = getNear(rt.Position, fld, rMap[ln] or {[nm] = true, [nm:gsub("s$", "")] = true}, false, uV)
+                    local isMush = (ln:find("mushroom") ~= nil and not ln:find("guard"))
+                    local uV = ln:find("guard") or ln:find("spider") or isFl or isSt or isMush
+                    local o, p, d = getNear(rt.Position, fld, rMap[ln] or {[nm] = true, [nm:gsub("s$", "")] = true}, false, uV, isMush)
                     if o and p then
-                        local isA = o:FindFirstChildOfClass("Humanoid") ~= nil or uV
+                        local isA = (not isMush) and (o:FindFirstChildOfClass("Humanoid") ~= nil or uV)
                         runF(rt, o, p, "FarmMushy", isSt and 5.5 or 6, isA and 25 or 15, d <= 35 and 0.5 or 0.65, function() return anyEv(fld) end, isFl)
                         break
                     end
