@@ -31,13 +31,13 @@ local lastVimTime = 0
 local lastVimPos = Vector2.new(-9999, -9999)
 
 local espTargets = {
-    {id = "ufo", name = "UFO", match = {"ufo"}, enabled = true, color = Color3.fromRGB(0, 210, 255)},
-    {id = "sands", name = "Lord of Sands", match = {"lord of sands", "sand lord"}, enabled = true, color = Color3.fromRGB(255, 195, 0)},
-    {id = "shark", name = "Sir Shark", match = {"sir shark"}, enabled = true, color = Color3.fromRGB(50, 140, 255)},
-    {id = "penguin", name = "THE Penguin", match = {"the penguin"}, enabled = true, color = Color3.fromRGB(140, 235, 255)},
-    {id = "birb", name = "Ancient Birb", match = {"ancient birb", "birb"}, enabled = true, color = Color3.fromRGB(185, 90, 255)},
-    {id = "phoenix", name = "Phoenix", match = {"phoenix", "pheonix"}, enabled = true, color = Color3.fromRGB(255, 85, 45)},
-    {id = "minotaur", name = "Minotaur", match = {"minotaur"}, enabled = true, color = Color3.fromRGB(255, 50, 75)}
+    {id = "ufo", name = "UFO", match = {"ufo"}, enabled = false, color = Color3.fromRGB(0, 210, 255)},
+    {id = "sands", name = "Lord of Sands", match = {"lord of sands", "sand lord"}, enabled = false, color = Color3.fromRGB(255, 195, 0)},
+    {id = "shark", name = "Sir Shark", match = {"sir shark"}, enabled = false, color = Color3.fromRGB(50, 140, 255)},
+    {id = "penguin", name = "THE Penguin", match = {"the penguin"}, enabled = false, color = Color3.fromRGB(140, 235, 255)},
+    {id = "birb", name = "Ancient Birb", match = {"ancient birb", "birb"}, enabled = false, color = Color3.fromRGB(185, 90, 255)},
+    {id = "phoenix", name = "Phoenix", match = {"phoenix", "pheonix"}, enabled = false, color = Color3.fromRGB(255, 85, 45)},
+    {id = "minotaur", name = "Minotaur", match = {"minotaur"}, enabled = false, color = Color3.fromRGB(255, 50, 75)}
 }
 
 local palette = {
@@ -276,14 +276,11 @@ end)
 
 local function clearVisuals()
     for _, v in ipairs(workspace:GetDescendants()) do
-        if v.Name == "SBG_ESP" or v.Name == "SBG_Tag" then
+        if v.Name == "SBG_ESP" or v.Name == "SBG_Tag" or v.Name == "SBG_VisualArmor" then
             v:Destroy()
-        end
-    end
-    local ch = player.Character
-    if ch then
-        for _, v in ipairs(ch:GetChildren()) do
-            if v.Name == "SBG_VisualArmor" then v:Destroy() end
+        elseif v:IsA("BasePart") and v:GetAttribute("SBG_OrigTrans") ~= nil then
+            v.Transparency = v:GetAttribute("SBG_OrigTrans")
+            v:SetAttribute("SBG_OrigTrans", nil)
         end
     end
 end
@@ -364,7 +361,6 @@ local function addTgl(parentPage, id, txt, cb, defaultState)
     tgl[id] = set
     onTap(row, function() set(not st) end)
 end
--- Поиск моделей брони в ReplicatedStorage / Workspace для Visual Armor
 local armorList = {}
 local armorIndex = 1
 
@@ -394,14 +390,45 @@ local function scanArmors()
 end
 scanArmors()
 
-local function applyVisualArmor()
-    local ch = player.Character
-    if not ch then return end
-    for _, v in ipairs(ch:GetChildren()) do
-        if v.Name == "SBG_VisualArmor" then v:Destroy() end
+local function getMySoldiers()
+    local soldiers = {}
+    local myName = player.Name:lower()
+    local myId = tostring(player.UserId)
+
+    for _, m in ipairs(workspace:GetDescendants()) do
+        if m:IsA("Model") and m ~= player.Character then
+            local n = m.Name:lower()
+            if n:find("soldier") or (m.Parent and m.Parent.Name:lower():find("soldier")) then
+                local owner = m:GetAttribute("Owner") or m:GetAttribute("Player") or m:GetAttribute("UserId")
+                local ownerVal = m:FindFirstChild("Owner") or m:FindFirstChild("Player")
+                local isMine = false
+
+                if owner and (tostring(owner):lower() == myName or tostring(owner) == myId) then
+                    isMine = true
+                elseif ownerVal and ownerVal:IsA("ValueBase") and (tostring(ownerVal.Value):lower() == myName or tostring(ownerVal.Value) == myId) then
+                    isMine = true
+                elseif m:FindFirstAncestor(player.Name) or m:FindFirstAncestor(myId) then
+                    isMine = true
+                elseif n:find(myName, 1, true) then
+                    isMine = true
+                end
+
+                if isMine then
+                    table.insert(soldiers, m)
+                end
+            end
+        end
     end
-    if not getgenv().VisualArmor then
-        for _, v in ipairs(ch:GetDescendants()) do
+    return soldiers
+end
+
+local function applyArmorToUnit(unit, targetModel, forceReset)
+    if not unit or unit == player.Character then return end
+    local old = unit:FindFirstChild("SBG_VisualArmor")
+    if old then old:Destroy() end
+
+    if not getgenv().VisualArmor or forceReset then
+        for _, v in ipairs(unit:GetDescendants()) do
             if v:IsA("BasePart") and v:GetAttribute("SBG_OrigTrans") ~= nil then
                 v.Transparency = v:GetAttribute("SBG_OrigTrans")
                 v:SetAttribute("SBG_OrigTrans", nil)
@@ -409,11 +436,10 @@ local function applyVisualArmor()
         end
         return
     end
-    local targetModel = armorList[armorIndex]
-    if not targetModel or not typeof(targetModel) == "Instance" or not targetModel.Clone then return end
 
-    -- Скрываем старую экипированную броню на клиенте
-    for _, v in ipairs(ch:GetChildren()) do
+    if not targetModel or typeof(targetModel) ~= "Instance" or not targetModel.Clone then return end
+
+    for _, v in ipairs(unit:GetChildren()) do
         if (v:IsA("Model") or v:IsA("Accessory") or v:IsA("Folder")) and v.Name ~= "SBG_VisualArmor" then
             local n = v.Name:lower()
             if n:find("armor") or n:find("helmet") or n:find("chest") or n:find("leg") or v:IsA("Accessory") then
@@ -433,7 +459,7 @@ local function applyVisualArmor()
         if p:IsA("BasePart") then
             p.CanCollide = false
             p.Massless = true
-            local limb = ch:FindFirstChild(p.Name) or ch:FindFirstChild(p.Parent and p.Parent.Name or "")
+            local limb = unit:FindFirstChild(p.Name) or unit:FindFirstChild(p.Parent and p.Parent.Name or "")
             if limb and limb:IsA("BasePart") then
                 p.CFrame = limb.CFrame
                 local w = Instance.new("WeldConstraint")
@@ -443,18 +469,31 @@ local function applyVisualArmor()
             end
         end
     end
-    clone.Parent = ch
+    clone.Parent = unit
 end
 
-player.CharacterAdded:Connect(function()
-    task.wait(0.8)
-    if getgenv().VisualArmor then applyVisualArmor() end
-end)
+local function applyVisualArmor(forceReset)
+    local targetModel = armorList[armorIndex]
+    for _, soldier in ipairs(getMySoldiers()) do
+        applyArmorToUnit(soldier, targetModel, forceReset)
+    end
+end
 
--- Элементы вкладки Visual
-addTgl(pageVisual, "vis_armor", "Visual Armor", function(v)
+task.spawn(function()
+    while gui.Parent and task.wait(1.5) do
+        if getgenv().VisualArmor then
+            local targetModel = armorList[armorIndex]
+            for _, soldier in ipairs(getMySoldiers()) do
+                if not soldier:FindFirstChild("SBG_VisualArmor") then
+                    applyArmorToUnit(soldier, targetModel, false)
+                end
+            end
+        end
+    end
+end)
+addTgl(pageVisual, "vis_armor", "Soldiers Visual Armor", function(v)
     getgenv().VisualArmor = v
-    applyVisualArmor()
+    applyVisualArmor(not v)
 end)
 
 local selectorRow = mk("Frame", pageVisual, {
@@ -500,14 +539,14 @@ onTap(prevBtn, function()
     if #armorList == 0 then return end
     armorIndex = (armorIndex - 2) % #armorList + 1
     armorNameLbl.Text = armorList[armorIndex].Name
-    if getgenv().VisualArmor then applyVisualArmor() end
+    if getgenv().VisualArmor then applyVisualArmor(false) end
 end)
 
 onTap(nextBtn, function()
     if #armorList == 0 then return end
     armorIndex = armorIndex % #armorList + 1
     armorNameLbl.Text = armorList[armorIndex].Name
-    if getgenv().VisualArmor then applyVisualArmor() end
+    if getgenv().VisualArmor then applyVisualArmor(false) end
 end)
 
 addTgl(pageVisual, "boss_esp", "Boss & Event ESP", function(v)
@@ -519,7 +558,6 @@ addTgl(pageVisual, "boss_esp", "Boss & Event ESP", function(v)
     end
 end)
 
--- Карточки настройки каждого из 7 боссов + выбор цвета
 for _, cfg in ipairs(espTargets) do
     local card = mk("Frame", pageVisual, {
         Size = UDim2.new(1, -4, 0, 56),
@@ -591,7 +629,7 @@ for _, cfg in ipairs(espTargets) do
             Active = false
         })
         mk("UICorner", dot, {CornerRadius = UDim.new(1, 0)})
-        local st = mk("UIStroke", dot, {
+        mk("UIStroke", dot, {
             Color = Color3.new(1, 1, 1),
             Thickness = (col == cfg.color) and 1.5 or 0
         })
@@ -782,7 +820,6 @@ local function doSpinWheel(rt)
         nextWheelCheck = tick() + 60
     end
 end
-
 local function getSpawn()
     local sp = workspace:FindFirstChildOfClass("SpawnLocation", true)
     if sp then return sp.Position + Vector3.new(0, 5, 0) end
@@ -829,6 +866,7 @@ local function getNear(pos, fld, map, body, useVis)
     end
     return nO, nP, mD
 end
+
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Objects")
