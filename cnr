@@ -106,6 +106,7 @@ mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local cHold = mk("ScrollingFrame", body, {Size = UDim2.new(1, -16, 1, -14), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = false})
 mk("UIListLayout", cHold, {Padding = UDim.new(0, 6)})
+
 local min, errC = false, nil
 onTap(minB, function()
     min = not min
@@ -168,6 +169,10 @@ local function clk(x, y)
         lVimT = tick()
         VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
+    pcall(function()
+        VU:CaptureController()
+        VU:ClickButton1(Vector2.new(x, y), cam.CFrame)
+    end)
     lVimT = tick()
     cHold.ScrollingEnabled = true
 end
@@ -214,11 +219,14 @@ end)
 if savedFlags.FarmBoss and tgl.boss then tgl.boss(true, true) end
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
 
-local function getPart(o)
+local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
     local p = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
-    return p or o:FindFirstChild("HumanoidRootPart") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)
+    p = p or o:FindFirstChild("HumanoidRootPart") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)
+    if p then return p.Position end
+    if o:IsA("Model") then return o:GetPivot().Position end
+    return nil
 end
 
 local function isEnemyAlive(o)
@@ -231,18 +239,18 @@ end
 
 local function getNearBoss(pos)
     local fld = workspace:FindFirstChild("Enemies")
-    if not fld then return nil, nil, math.huge end
-    local nO, nP, mD = nil, nil, math.huge
+    if not fld then return nil, math.huge end
+    local nO, mD = nil, math.huge
     for _, o in ipairs(fld:GetChildren()) do
         if o:GetAttribute("IsBoss") == true and isEnemyAlive(o) then
-            local p = getPart(o)
-            if p then
-                local d = (p.Position - pos).Magnitude
-                if d < mD then mD, nO, nP = d, o, p end
+            local pPos = getPos(o)
+            if pPos then
+                local d = (pPos - pos).Magnitude
+                if d < mD then mD, nO = d, o end
             end
         end
     end
-    return nO, nP, mD
+    return nO, mD
 end
 
 local function alive(rt)
@@ -252,11 +260,13 @@ local function alive(rt)
     return h ~= nil and h.Health > 0
 end
 
-local function stick(rt, p, y, dur, fl, o)
+local function stick(rt, o, y, dur, fl)
     local el, off = 0, Vector3.new(0, y, 0)
-    while el < dur and getgenv()[fl] and o.Parent and p.Parent and gui.Parent and alive(rt) and isEnemyAlive(o) do
+    while el < dur and getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
+        local pPos = getPos(o)
+        if not pPos then break end
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + off)
+        rt.CFrame = CFrame.new(pPos + off)
         task.wait(0.03)
         el += 0.03
     end
@@ -271,8 +281,8 @@ local function hasSoldierNear(bPos)
             local hp = s:GetAttribute("HP")
             if hp == nil or hp > 0 then
                 myCount += 1
-                local sp = getPart(s)
-                if sp and (sp.Position - bPos).Magnitude <= 45 then
+                local sPos = getPos(s)
+                if sPos and (sPos - bPos).Magnitude <= 45 then
                     return true
                 end
             end
@@ -281,23 +291,27 @@ local function hasSoldierNear(bPos)
     return myCount == 0
 end
 
-local function runF(rt, o, p, fl, y)
+local function runF(rt, o, fl, y)
     local waitSt = tick()
-    while getgenv()[fl] and o.Parent and p.Parent and gui.Parent and alive(rt) and isEnemyAlive(o) do
-        if hasSoldierNear(p.Position) or (tick() - waitSt >= 6) then break end
+    while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
+        local pPos = getPos(o)
+        if not pPos then break end
+        if hasSoldierNear(pPos) or (tick() - waitSt >= 6) then break end
         if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [Waiting Army]" end
-        stick(rt, p, y, 0.2, fl, o)
+        stick(rt, o, y, 0.2, fl)
     end
     if tglLbl.boss and getgenv()[fl] then tglLbl.boss.Text = "Boss Farm [Attacking]" end
-    while o.Parent and p.Parent and getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
+    while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
+        local pPos = getPos(o)
+        if not pPos then break end
         equip()
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
-        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
+        rt.CFrame = CFrame.new(pPos + Vector3.new(0, y, 0))
+        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), pPos)
         local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
         if tl then pcall(function() tl:Activate() end) end
         clk()
-        stick(rt, p, y, 0.35, fl, o)
+        stick(rt, o, y, 0.35, fl)
     end
 end
 
@@ -308,9 +322,9 @@ task.spawn(function()
         local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
         if not (rt and hm and hm.Health > 0) then continue end
         equip()
-        local o, p = getNearBoss(rt.Position)
-        if o and p then
-            runF(rt, o, p, "FarmBoss", 6.5)
+        local o = getNearBoss(rt.Position)
+        if o then
+            runF(rt, o, "FarmBoss", 6.5)
         elseif tglLbl.boss then
             tglLbl.boss.Text = "Boss Farm [Waiting Spawn]"
         end
