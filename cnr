@@ -1,0 +1,302 @@
+local SCRIPT_URL = "moyassilkatut"
+local CFG_FILE = "SnowballGamingTools_Reborn.json"
+
+local CG, VU, VIM, GS, UIS, TS, TCS, HS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("TextChatService"), game:GetService("HttpService")
+local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
+local gPar = (gethui and gethui()) or CG
+if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
+
+local allKeys = {"FarmBoss"}
+for _, k in ipairs(allKeys) do getgenv()[k] = false end
+getgenv().AutoRejoin = true
+local lVimT, lVimP = 0, Vector2.new(-9999, -9999)
+
+local bossTargets = {
+    ["the penguin"] = true, ["sir shark"] = true, ["lord of sands"] = true,
+    ["sand lord"] = true, ["ancient birb"] = true, ["birb"] = true,
+    ["phoenix"] = true, ["pheonix"] = true, ["minotaur"] = true,
+    ["king"] = true, ["golem ghost"] = true, ["ice golem"] = true
+}
+
+local function saveCfg()
+    if not writefile then return end
+    pcall(function()
+        local data = {flags = {}}
+        for _, k in ipairs(allKeys) do data.flags[k] = getgenv()[k] == true end
+        writefile(CFG_FILE, HS:JSONEncode(data))
+    end)
+end
+
+local savedFlags = {}
+pcall(function()
+    if readfile and isfile and isfile(CFG_FILE) then
+        local data = HS:JSONDecode(readfile(CFG_FILE))
+        if data and data.flags then savedFlags = data.flags end
+    end
+end)
+
+local function mk(c, p, pr)
+    local o = Instance.new(c, p)
+    for k, v in pairs(pr) do o[k] = v end
+    return o
+end
+
+local function chatNotify(msg, col)
+    pcall(function()
+        local snd = Instance.new("Sound", gPar)
+        snd.SoundId = "rbxassetid://4590662766"
+        snd.Volume = 1.5
+        snd:Play()
+        game:GetService("Debris"):AddItem(snd, 4)
+        if TCS.ChatVersion == Enum.ChatVersion.TextChatService then
+            local ch = TCS:FindFirstChild("TextChannels") and TCS.TextChannels:FindFirstChild("RBXGeneral")
+            if ch then
+                local hex = string.format("#%02X%02X%02X", math.floor(col.R * 255), math.floor(col.G * 255), math.floor(col.B * 255))
+                ch:DisplaySystemMessage('<font color="' .. hex .. '"><b>' .. msg .. '</b></font>')
+                return
+            end
+        end
+        game:GetService("StarterGui"):SetCore("ChatMakeSystemMessage", {Text = msg, Color = col, Font = Enum.Font.GothamBold, TextSize = 15})
+    end)
+end
+
+local function fakeTap(i)
+    if (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) and tick() - lVimT < 0.5 then
+        local p, ins = Vector2.new(i.Position.X, i.Position.Y), GS:GetGuiInset()
+        if (p - lVimP).Magnitude < 75 or (p + ins - lVimP).Magnitude < 75 or (p - ins - lVimP).Magnitude < 75 then
+            return true
+        end
+    end
+    return false
+end
+
+local function onTap(f, cb)
+    f.InputBegan:Connect(function(i)
+        if not fakeTap(i) and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then
+            cb()
+        end
+    end)
+end
+
+local gui = mk("ScreenGui", gPar, {Name = "SnowballGamingTools", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
+local main = mk("Frame", gui, {Size = UDim2.new(0, 320, 0, 105), Position = UDim2.new(0, 15, 0.5, -52), BackgroundColor3 = Color3.fromRGB(20, 21, 26), BorderSizePixel = 0, Active = false})
+mk("UICorner", main, {CornerRadius = UDim.new(0, 12)})
+mk("UIStroke", main, {Color = Color3.fromRGB(48, 52, 64), Thickness = 1.5})
+
+local hdr = mk("Frame", main, {Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = Color3.fromRGB(26, 28, 35), BorderSizePixel = 0, Active = false})
+mk("UICorner", hdr, {CornerRadius = UDim.new(0, 12)})
+mk("Frame", hdr, {Size = UDim2.new(1, 0, 0, 10), Position = UDim2.new(0, 0, 1, -10), BackgroundColor3 = Color3.fromRGB(26, 28, 35), BorderSizePixel = 0, Active = false})
+
+local drg, dIn, dSt, sPos
+hdr.InputBegan:Connect(function(i)
+    if not fakeTap(i) and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then
+        drg, dSt, sPos = true, i.Position, main.Position
+        i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then drg = false end end)
+    end
+end)
+hdr.InputChanged:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then dIn = i end end)
+UIS.InputChanged:Connect(function(i)
+    if i == dIn and drg then
+        local d = i.Position - dSt
+        main.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y)
+    end
+end)
+
+mk("TextLabel", hdr, {Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming's tools", TextColor3 = Color3.fromRGB(240, 242, 248), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
+local minB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -60, 0, 6), BackgroundColor3 = Color3.fromRGB(38, 41, 52), Active = false})
+mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
+local minT = mk("TextLabel", minB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "—", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13, Active = false})
+local clsB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -30, 0, 6), BackgroundColor3 = Color3.fromRGB(185, 55, 50), Active = false})
+mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
+mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 12, Active = false})
+
+local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
+local cHold = mk("ScrollingFrame", body, {Size = UDim2.new(1, -16, 1, -14), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = false})
+mk("UIListLayout", cHold, {Padding = UDim.new(0, 6)})
+local min, errC = false, nil
+onTap(minB, function()
+    min = not min
+    body.Visible = not min
+    main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 105)
+    minT.Text = min and "+" or "—"
+end)
+
+local function doRejoin()
+    saveCfg()
+    local qot = queue_on_teleport or (syn and syn.queue_on_teleport)
+    if qot and SCRIPT_URL:find("^http") then
+        pcall(qot, 'repeat task.wait() until game:IsLoaded() loadstring(game:HttpGet("' .. SCRIPT_URL .. '?v=' .. tostring(tick()) .. '"))()')
+    end
+    task.wait(1)
+    pcall(function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, plr) end)
+end
+
+onTap(clsB, function()
+    for _, k in ipairs(allKeys) do getgenv()[k] = false end
+    getgenv().AutoRejoin = false
+    if errC then errC:Disconnect() end
+    gui:Destroy()
+end)
+
+local tgl = {}
+local function addTgl(pg, id, txt, cb, def)
+    local st = def or false
+    local r = mk("Frame", pg, {Size = UDim2.new(1, -4, 0, 42), BackgroundColor3 = Color3.fromRGB(28, 30, 38), BorderSizePixel = 0, Active = false})
+    mk("UICorner", r, {CornerRadius = UDim.new(0, 8)})
+    mk("UIStroke", r, {Color = Color3.fromRGB(42, 46, 58), Thickness = 1})
+    mk("TextLabel", r, {Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = txt, TextColor3 = Color3.fromRGB(230, 233, 242), Font = Enum.Font.GothamSemibold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
+    local pl = mk("Frame", r, {Size = UDim2.new(0, 38, 0, 20), Position = UDim2.new(1, -48, 0.5, -10), BackgroundColor3 = st and Color3.fromRGB(36, 130, 210) or Color3.fromRGB(45, 49, 62), BorderSizePixel = 0, Active = false})
+    mk("UICorner", pl, {CornerRadius = UDim.new(1, 0)})
+    local kn = mk("Frame", pl, {Size = UDim2.new(0, 14, 0, 14), Position = st and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = st and Color3.new(1, 1, 1) or Color3.fromRGB(160, 166, 182), BorderSizePixel = 0, Active = false})
+    mk("UICorner", kn, {CornerRadius = UDim.new(1, 0)})
+    local function set(s, skipSave)
+        st = s
+        TS:Create(pl, TweenInfo.new(0.18), {BackgroundColor3 = st and Color3.fromRGB(36, 130, 210) or Color3.fromRGB(45, 49, 62)}):Play()
+        TS:Create(kn, TweenInfo.new(0.18), {Position = st and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = st and Color3.new(1, 1, 1) or Color3.fromRGB(160, 166, 182)}):Play()
+        cb(st)
+        if not skipSave then saveCfg() end
+    end
+    tgl[id] = set
+    onTap(r, function() set(not st, false) end)
+end
+
+local function equip()
+    local c = plr.Character
+    if not c or c:FindFirstChildOfClass("Tool") then return end
+    local t, h = plr.Backpack:FindFirstChildOfClass("Tool"), c:FindFirstChildOfClass("Humanoid")
+    if t and h then h:EquipTool(t) end
+end
+
+addTgl(cHold, "boss", "Boss Farm", function(v)
+    getgenv().FarmBoss = v
+    if v then equip() end
+end)
+
+if savedFlags.FarmBoss and tgl.boss then tgl.boss(true, true) end
+errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
+
+local function clk(x, y)
+    if not x then
+        local c = cam.ViewportSize / 2
+        x, y = c.X, c.Y
+    end
+    lVimT, lVimP = tick(), Vector2.new(x, y)
+    cHold.ScrollingEnabled = false
+    pcall(function()
+        VIM:SendMouseMoveEvent(x, y, game)
+        VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
+        task.wait(0.05)
+        lVimT = tick()
+        VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
+    end)
+    lVimT = tick()
+    cHold.ScrollingEnabled = true
+end
+
+local function clkGui(o)
+    local i = GS:GetGuiInset()
+    clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
+end
+
+local function getObjFolder()
+    return workspace:FindFirstChild("Objects") or workspace:FindFirstChild("Entities") or workspace:FindFirstChild("Mobs") or workspace:FindFirstChild("Enemies") or workspace
+end
+
+local function getPart(o, b, v, topCap)
+    if topCap then
+        local topP, maxY = nil, -math.huge
+        for _, x in ipairs(o:GetDescendants()) do
+            if x:IsA("BasePart") and x.Transparency < 0.8 and x.Name ~= "HumanoidRootPart" and x.Name ~= "BOTTOM" then
+                local topY = x.Position.Y + x.Size.Y * 0.5
+                if topY > maxY then maxY, topP = topY, x end
+            end
+        end
+        if topP then return topP end
+    end
+    if v then
+        local bst, mV = nil, -1
+        for _, x in ipairs(o:GetDescendants()) do
+            if x:IsA("BasePart") and x.Transparency < 0.8 and x.Name ~= "HumanoidRootPart" and x.Name ~= "BOTTOM" then
+                local vl = x.Size.X * x.Size.Y * x.Size.Z
+                if vl > mV then mV, bst = vl, x end
+            end
+        end
+        if bst then return bst end
+    end
+    if b then return o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true) end
+    return o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function getNearBoss(pos, fld)
+    local nO, nP, mD = nil, nil, math.huge
+    for _, o in ipairs(fld:GetChildren()) do
+        if o:IsA("Model") and not game.Players:GetPlayerFromCharacter(o) then
+            local ln = o.Name:lower()
+            local isBoss = bossTargets[o.Name] or bossTargets[ln] or ln:find("boss", 1, true)
+            if not isBoss then
+                for kw, _ in pairs(bossTargets) do
+                    if ln:find(kw, 1, true) then isBoss = true break end
+                end
+            end
+            if isBoss and not ln:find("ghost king") then
+                local hm = o:FindFirstChildOfClass("Humanoid")
+                if hm and hm.Health > 0 then
+                    local p = getPart(o, true, false)
+                    if p then
+                        local d = (p.Position - pos).Magnitude
+                        if d < mD then mD, nO, nP = d, o, p end
+                    end
+                end
+            end
+        end
+    end
+    return nO, nP, mD
+end
+
+local function alive(rt)
+    local c = plr.Character
+    if not c or not rt or rt.Parent ~= c then return false end
+    local h = c:FindFirstChildOfClass("Humanoid")
+    return h ~= nil and h.Health > 0
+end
+
+local function stick(rt, p, y, dur, fl, o)
+    local el, off = 0, Vector3.new(0, y, 0)
+    while el < dur and getgenv()[fl] and o.Parent and p.Parent and gui.Parent and alive(rt) do
+        rt.AssemblyLinearVelocity = Vector3.zero
+        rt.CFrame = CFrame.new(p.Position + off)
+        task.wait(0.05)
+        el += 0.05
+    end
+end
+
+local function runF(rt, o, p, fl, y, mT, wt)
+    stick(rt, p, y, wt, fl, o)
+    local t = 0
+    while o.Parent and p.Parent and getgenv()[fl] and gui.Parent and alive(rt) and t < mT do
+        local th = o:FindFirstChildOfClass("Humanoid")
+        if th and th.Health <= 0 then break end
+        equip()
+        rt.AssemblyLinearVelocity = Vector3.zero
+        rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
+        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
+        local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
+        if tl then pcall(function() tl:Activate() end) end
+        clk()
+        stick(rt, p, y, 0.45, fl, o)
+        t += 0.5
+    end
+end
+
+task.spawn(function()
+    while gui.Parent and task.wait(0.1) do
+        if not getgenv().FarmBoss then continue end
+        local c = plr.Character
+        local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
+        local fld = getObjFolder()
+        if not (rt and hm and hm.Health > 0 and fld) then continue end
+        equip()
+        local o, p = getNearBoss(rt.Position, fld)
+        if o and p then runF(rt, o, p, "FarmBoss", 7.5, 45, 0.35) end
+    end
+end)
