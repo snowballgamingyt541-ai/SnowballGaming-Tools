@@ -166,17 +166,11 @@ local function clk(x, y)
     lVimT, lVimP = tick(), Vector2.new(x, y)
     cHold.ScrollingEnabled = false
     pcall(function()
-        VIM:SendTouchEvent(9, 0, x, y)
-        task.wait(0.04)
+        VIM:SendMouseMoveEvent(x, y, game)
+        VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
+        task.wait(0.05)
         lVimT = tick()
-        VIM:SendTouchEvent(9, 2, x, y)
-    end)
-    pcall(function()
-        VU:CaptureController()
-        VU:Button1Down(Vector2.new(x, y), cam.CFrame)
-        task.wait(0.04)
-        lVimT = tick()
-        VU:Button1Up(Vector2.new(x, y), cam.CFrame)
+        VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
     lVimT = tick()
     cHold.ScrollingEnabled = true
@@ -281,7 +275,7 @@ local function alive(rt)
     return h ~= nil and h.Health > 0
 end
 
-local function armyReady(bPos)
+local function oneSoldierNear(bPos)
     local sFld = workspace:FindFirstChild("Soldiers")
     if not sFld then return true, 0, 0 end
     local total, near = 0, 0
@@ -293,21 +287,21 @@ local function armyReady(bPos)
                 if sPos then
                     total += 1
                     local dist2D = Vector2.new(sPos.X - bPos.X, sPos.Z - bPos.Z).Magnitude
-                    if dist2D <= 65 then
+                    if dist2D <= 35 then
                         near += 1
                     end
                 end
             end
         end
     end
-    return (total == 0 or near >= total), near, total
+    return (total == 0 or near >= 1), near, total
 end
 
 local function waitArmy(rt, o, fl)
     while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
         local pPos = getTargetPos(o)
         if not pPos then break end
-        local rdy, near, total = armyReady(pPos)
+        local rdy, near, total = oneSoldierNear(pPos)
         if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [Army: " .. near .. "/" .. total .. "]" end
         if rdy then break end
         task.wait(0.1)
@@ -326,7 +320,7 @@ local function runF(rt, o, fl)
         local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
         if tl then pcall(function() tl:Activate() end) end
         clk()
-        task.wait(0.22)
+        task.wait(0.25)
     end
     hoverTarget = nil
 end
