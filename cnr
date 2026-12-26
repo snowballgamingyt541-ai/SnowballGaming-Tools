@@ -231,6 +231,38 @@ local function alive(rt)
     return h ~= nil and h.Health > 0
 end
 
+local function armyReady(rt)
+    local sFld = workspace:FindFirstChild("Soldiers")
+    if not sFld then return true end
+    local total, near = 0, 0
+    for _, s in ipairs(sFld:GetChildren()) do
+        if s:GetAttribute("Owner") == plr.Name then
+            local hp = s:GetAttribute("HP")
+            if hp == nil or hp > 0 then
+                local sPos = getTargetPos(s)
+                if sPos then
+                    total += 1
+                    if (sPos - rt.Position).Magnitude <= 20 then
+                        near += 1
+                    end
+                end
+            end
+        end
+    end
+    return total == 0 or near >= total
+end
+
+local function waitArmy(rt, o, y, fl)
+    while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
+        local pPos = getTargetPos(o)
+        if not pPos then break end
+        rt.AssemblyLinearVelocity = Vector3.zero
+        rt.CFrame = CFrame.new(pPos + Vector3.new(0, y, 0))
+        if armyReady(rt) then break end
+        task.wait(0.1)
+    end
+end
+
 local function stick(rt, o, y, dur, fl)
     local el, off = 0, Vector3.new(0, y, 0)
     while el < dur and getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
@@ -243,8 +275,8 @@ local function stick(rt, o, y, dur, fl)
     end
 end
 
-local function runF(rt, o, fl, y, wt)
-    stick(rt, o, y, wt, fl)
+local function runF(rt, o, fl, y)
+    waitArmy(rt, o, y, fl)
     while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
         local pPos = getTargetPos(o)
         if not pPos then break end
@@ -267,6 +299,6 @@ task.spawn(function()
         if not (rt and hm and hm.Health > 0) then continue end
         equip()
         local o = getNearBoss(rt.Position)
-        if o then runF(rt, o, "FarmBoss", 7.5, 0.35) end
+        if o then runF(rt, o, "FarmBoss", 7.5) end
     end
 end)
