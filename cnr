@@ -244,13 +244,12 @@ task.spawn(function()
             if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [" .. info .. "]" end
             continue
         end
-        local wSt = tick()
         while getgenv().FarmBoss and gui.Parent and alive(rt) and isBossAlive(o) do
             local p = getPos(o)
             if not p then break end
             local rdy, nr, tot = soldierNear(p)
             if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [Wait " .. nr .. "/" .. tot .. "]" end
-            if rdy or (tick() - wSt >= 4) then break end
+            if rdy then break end
             stick(rt, o, 6.5, 0.2)
         end
         while getgenv().FarmBoss and gui.Parent and alive(rt) and isBossAlive(o) do
