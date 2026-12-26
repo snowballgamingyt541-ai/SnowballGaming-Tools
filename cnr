@@ -106,9 +106,8 @@ mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local cHold = mk("ScrollingFrame", body, {Size = UDim2.new(1, -16, 1, -14), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = false})
 mk("UIListLayout", cHold, {Padding = UDim.new(0, 6)})
-
 local min, errC, hbC = false, nil, nil
-local hoverTarget, hoverY = nil, 8.5
+local hoverTarget, hoverY = nil, 6.5
 
 onTap(minB, function()
     min = not min
@@ -167,11 +166,17 @@ local function clk(x, y)
     lVimT, lVimP = tick(), Vector2.new(x, y)
     cHold.ScrollingEnabled = false
     pcall(function()
-        VIM:SendMouseMoveEvent(x, y, game)
-        VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
-        task.wait(0.05)
+        VIM:SendTouchEvent(9, 0, x, y)
+        task.wait(0.04)
         lVimT = tick()
-        VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
+        VIM:SendTouchEvent(9, 2, x, y)
+    end)
+    pcall(function()
+        VU:CaptureController()
+        VU:Button1Down(Vector2.new(x, y), cam.CFrame)
+        task.wait(0.04)
+        lVimT = tick()
+        VU:Button1Up(Vector2.new(x, y), cam.CFrame)
     end)
     lVimT = tick()
     cHold.ScrollingEnabled = true
@@ -321,7 +326,7 @@ local function runF(rt, o, fl)
         local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
         if tl then pcall(function() tl:Activate() end) end
         clk()
-        task.wait(0.25)
+        task.wait(0.22)
     end
     hoverTarget = nil
 end
@@ -344,4 +349,3 @@ task.spawn(function()
         end
     end
 end)
-
