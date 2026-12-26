@@ -11,13 +11,6 @@ for _, k in ipairs(allKeys) do getgenv()[k] = false end
 getgenv().AutoRejoin = true
 local lVimT, lVimP = 0, Vector2.new(-9999, -9999)
 
-local bossTargets = {
-    ["the penguin"] = true, ["sir shark"] = true, ["lord of sands"] = true,
-    ["sand lord"] = true, ["ancient birb"] = true, ["birb"] = true,
-    ["phoenix"] = true, ["pheonix"] = true, ["minotaur"] = true,
-    ["king"] = true, ["golem ghost"] = true, ["ice golem"] = true
-}
-
 local function saveCfg()
     if not writefile then return end
     pcall(function()
@@ -198,59 +191,37 @@ local function clkGui(o)
     clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
 end
 
-local function getObjFolder()
-    return workspace:FindFirstChild("Objects") or workspace:FindFirstChild("Entities") or workspace:FindFirstChild("Mobs") or workspace:FindFirstChild("Enemies") or workspace
+local function getTargetPos(o)
+    local vm = o:FindFirstChild("VisualModel")
+    local p = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
+    p = p or o:FindFirstChild("HumanoidRootPart") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)
+    if p then return p.Position end
+    if o:IsA("Model") then return o:GetPivot().Position end
+    return nil
 end
 
-local function getPart(o, b, v, topCap)
-    if topCap then
-        local topP, maxY = nil, -math.huge
-        for _, x in ipairs(o:GetDescendants()) do
-            if x:IsA("BasePart") and x.Transparency < 0.8 and x.Name ~= "HumanoidRootPart" and x.Name ~= "BOTTOM" then
-                local topY = x.Position.Y + x.Size.Y * 0.5
-                if topY > maxY then maxY, topP = topY, x end
-            end
-        end
-        if topP then return topP end
-    end
-    if v then
-        local bst, mV = nil, -1
-        for _, x in ipairs(o:GetDescendants()) do
-            if x:IsA("BasePart") and x.Transparency < 0.8 and x.Name ~= "HumanoidRootPart" and x.Name ~= "BOTTOM" then
-                local vl = x.Size.X * x.Size.Y * x.Size.Z
-                if vl > mV then mV, bst = vl, x end
-            end
-        end
-        if bst then return bst end
-    end
-    if b then return o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Torso") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true) end
-    return o:FindFirstChild("BOTTOM") or o.PrimaryPart or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart", true)
+local function isEnemyAlive(o)
+    if not o or not o.Parent then return false end
+    local hp = o:GetAttribute("CurrentHP")
+    if hp ~= nil then return hp > 0 end
+    local hm = o:FindFirstChildOfClass("Humanoid")
+    return hm == nil or hm.Health > 0
 end
 
-local function getNearBoss(pos, fld)
-    local nO, nP, mD = nil, nil, math.huge
+local function getNearBoss(pos)
+    local fld = workspace:FindFirstChild("Enemies")
+    if not fld then return nil, math.huge end
+    local nO, mD = nil, math.huge
     for _, o in ipairs(fld:GetChildren()) do
-        if o:IsA("Model") and not game.Players:GetPlayerFromCharacter(o) then
-            local ln = o.Name:lower()
-            local isBoss = bossTargets[o.Name] or bossTargets[ln] or ln:find("boss", 1, true)
-            if not isBoss then
-                for kw, _ in pairs(bossTargets) do
-                    if ln:find(kw, 1, true) then isBoss = true break end
-                end
-            end
-            if isBoss and not ln:find("ghost king") then
-                local hm = o:FindFirstChildOfClass("Humanoid")
-                if hm and hm.Health > 0 then
-                    local p = getPart(o, true, false)
-                    if p then
-                        local d = (p.Position - pos).Magnitude
-                        if d < mD then mD, nO, nP = d, o, p end
-                    end
-                end
+        if o:GetAttribute("IsBoss") == true and isEnemyAlive(o) then
+            local pPos = getTargetPos(o)
+            if pPos then
+                local d = (pPos - pos).Magnitude
+                if d < mD then mD, nO = d, o end
             end
         end
     end
-    return nO, nP, mD
+    return nO, mD
 end
 
 local function alive(rt)
@@ -260,43 +231,42 @@ local function alive(rt)
     return h ~= nil and h.Health > 0
 end
 
-local function stick(rt, p, y, dur, fl, o)
+local function stick(rt, o, y, dur, fl)
     local el, off = 0, Vector3.new(0, y, 0)
-    while el < dur and getgenv()[fl] and o.Parent and p.Parent and gui.Parent and alive(rt) do
+    while el < dur and getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
+        local pPos = getTargetPos(o)
+        if not pPos then break end
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + off)
+        rt.CFrame = CFrame.new(pPos + off)
         task.wait(0.05)
         el += 0.05
     end
 end
 
-local function runF(rt, o, p, fl, y, mT, wt)
-    stick(rt, p, y, wt, fl, o)
-    local t = 0
-    while o.Parent and p.Parent and getgenv()[fl] and gui.Parent and alive(rt) and t < mT do
-        local th = o:FindFirstChildOfClass("Humanoid")
-        if th and th.Health <= 0 then break end
+local function runF(rt, o, fl, y, wt)
+    stick(rt, o, y, wt, fl)
+    while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
+        local pPos = getTargetPos(o)
+        if not pPos then break end
         equip()
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(p.Position + Vector3.new(0, y, 0))
-        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p.Position)
+        rt.CFrame = CFrame.new(pPos + Vector3.new(0, y, 0))
+        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), pPos)
         local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
         if tl then pcall(function() tl:Activate() end) end
         clk()
-        stick(rt, p, y, 0.45, fl, o)
-        t += 0.5
+        stick(rt, o, y, 0.45, fl)
     end
 end
 
 task.spawn(function()
-    while gui.Parent and task.wait(0.1) do
+    while gui.Parent and task.wait(0.15) do
         if not getgenv().FarmBoss then continue end
         local c = plr.Character
         local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
-        local fld = getObjFolder()
-        if not (rt and hm and hm.Health > 0 and fld) then continue end
+        if not (rt and hm and hm.Health > 0) then continue end
         equip()
-        local o, p = getNearBoss(rt.Position, fld)
-        if o and p then runF(rt, o, p, "FarmBoss", 7.5, 45, 0.35) end
+        local o = getNearBoss(rt.Position)
+        if o then runF(rt, o, "FarmBoss", 7.5, 0.35) end
     end
 end)
