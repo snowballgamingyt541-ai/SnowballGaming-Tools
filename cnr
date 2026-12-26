@@ -1,7 +1,7 @@
 local SCRIPT_URL = "moyassilkatut"
 local CFG_FILE = "SnowballGamingTools_Reborn.json"
 
-local CG, VU, VIM, GS, UIS, TS, TCS, HS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("TextChatService"), game:GetService("HttpService")
+local CG, VU, VIM, GS, UIS, TS, TCS, HS, RS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("TextChatService"), game:GetService("HttpService"), game:GetService("RunService")
 local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
@@ -106,7 +106,9 @@ mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local cHold = mk("ScrollingFrame", body, {Size = UDim2.new(1, -16, 1, -14), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = false})
 mk("UIListLayout", cHold, {Padding = UDim.new(0, 6)})
-local min, errC = false, nil
+local min, errC, hbC = false, nil, nil
+local hoverTarget, hoverY = nil, 8.5
+
 onTap(minB, function()
     min = not min
     body.Visible = not min
@@ -127,7 +129,9 @@ end
 onTap(clsB, function()
     for _, k in ipairs(allKeys) do getgenv()[k] = false end
     getgenv().AutoRejoin = false
+    hoverTarget = nil
     if errC then errC:Disconnect() end
+    if hbC then hbC:Disconnect() end
     gui:Destroy()
 end)
 
@@ -206,8 +210,9 @@ addTgl(cHold, "boss", "Boss Farm", function(v)
     getgenv().FarmBoss = v
     if v then
         equip()
-    elseif tglLbl.boss then
-        tglLbl.boss.Text = "Boss Farm"
+    else
+        hoverTarget = nil
+        if tglLbl.boss then tglLbl.boss.Text = "Boss Farm" end
     end
 end)
 
@@ -215,6 +220,7 @@ if savedFlags.FarmBoss and tgl.boss then tgl.boss(true, true) end
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
 
 local function getTargetPos(o)
+    if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
     local p = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
     p = p or o:FindFirstChild("HumanoidRootPart") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)
@@ -230,6 +236,17 @@ local function isEnemyAlive(o)
     local hm = o:FindFirstChildOfClass("Humanoid")
     return hm == nil or hm.Health > 0
 end
+
+hbC = RS.Heartbeat:Connect(function()
+    if not (getgenv().FarmBoss and hoverTarget and isEnemyAlive(hoverTarget)) then return end
+    local c = plr.Character
+    local rt = c and c:FindFirstChild("HumanoidRootPart")
+    local pPos = getTargetPos(hoverTarget)
+    if rt and pPos then
+        rt.AssemblyLinearVelocity = Vector3.zero
+        rt.CFrame = CFrame.new(pPos + Vector3.new(0, hoverY, 0))
+    end
+end)
 
 local function getNearBoss(pos)
     local fld = workspace:FindFirstChild("Enemies")
@@ -273,44 +290,31 @@ local function armyReady(bPos)
             end
         end
     end
-    return (total == 0 or near >= total), near, total
+    local req = math.max(1, math.floor(total * 0.85))
+    return (total == 0 or near >= req), near, total
 end
 
-local function stick(rt, o, y, dur, fl)
-    local el, off = 0, Vector3.new(0, y, 0)
-    while el < dur and getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
-        local pPos = getTargetPos(o)
-        if not pPos then break end
-        rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(pPos + off)
-        task.wait(0.03)
-        el += 0.03
-    end
-end
-
-local function waitArmy(rt, o, y, fl)
+local function waitArmy(rt, o, fl)
+    local st = tick()
     while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
         local pPos = getTargetPos(o)
         if not pPos then break end
-        rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(pPos + Vector3.new(0, y, 0))
         local rdy, near, total = armyReady(pPos)
         if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [Army: " .. near .. "/" .. total .. "]" end
-        if rdy then break end
-        task.wait(0.03)
+        if rdy or (tick() - st > 12) then break end
+        task.wait(0.1)
     end
 end
 
-local function runF(rt, o, fl, y)
-    waitArmy(rt, o, y, fl)
+local function runF(rt, o, fl)
+    hoverTarget = o
+    waitArmy(rt, o, fl)
     if tglLbl.boss and getgenv()[fl] then tglLbl.boss.Text = "Boss Farm [Attacking]" end
     while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
         local pPos = getTargetPos(o)
         if not pPos then break end
         equip()
-        rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(pPos + Vector3.new(0, y, 0))
-        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), pPos)
+        cam.CFrame = CFrame.lookAt(pPos + Vector3.new(6, 9, 6), pPos)
         local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
         if tl then pcall(function() tl:Activate() end) end
         local sp, onScr = cam:WorldToViewportPoint(pPos)
@@ -319,20 +323,24 @@ local function runF(rt, o, fl, y)
         else
             clk()
         end
-        stick(rt, o, y, 0.25, fl)
+        task.wait(0.25)
     end
+    hoverTarget = nil
 end
 
 task.spawn(function()
-    while gui.Parent and task.wait(0.05) do
-        if not getgenv().FarmBoss then continue end
+    while gui.Parent and task.wait(0.15) do
+        if not getgenv().FarmBoss then
+            hoverTarget = nil
+            continue
+        end
         local c = plr.Character
         local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
         if not (rt and hm and hm.Health > 0) then continue end
         equip()
         local o = getNearBoss(rt.Position)
         if o then
-            runF(rt, o, "FarmBoss", 7.5)
+            runF(rt, o, "FarmBoss")
         elseif tglLbl.boss then
             tglLbl.boss.Text = "Boss Farm [Waiting Spawn]"
         end
