@@ -106,6 +106,7 @@ mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local cHold = mk("ScrollingFrame", body, {Size = UDim2.new(1, -16, 1, -14), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = false})
 mk("UIListLayout", cHold, {Padding = UDim.new(0, 6)})
+
 local min, errC, hbC = false, nil, nil
 local hoverTarget, hoverY = nil, 8.5
 
@@ -221,11 +222,15 @@ errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then do
 
 local function getTargetPos(o)
     if not o or not o.Parent then return nil end
+    if o:IsA("BasePart") then return o.Position end
     local vm = o:FindFirstChild("VisualModel")
     local p = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
     p = p or o:FindFirstChild("HumanoidRootPart") or o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart", true)
     if p then return p.Position end
-    if o:IsA("Model") then return o:GetPivot().Position end
+    if o:IsA("Model") then
+        local cf = o:GetPivot()
+        if cf.Position.Magnitude > 0.1 then return cf.Position end
+    end
     return nil
 end
 
@@ -283,25 +288,23 @@ local function armyReady(bPos)
                 if sPos then
                     total += 1
                     local dist2D = Vector2.new(sPos.X - bPos.X, sPos.Z - bPos.Z).Magnitude
-                    if dist2D <= 35 then
+                    if dist2D <= 65 then
                         near += 1
                     end
                 end
             end
         end
     end
-    local req = math.max(1, math.floor(total * 0.85))
-    return (total == 0 or near >= req), near, total
+    return (total == 0 or near >= total), near, total
 end
 
 local function waitArmy(rt, o, fl)
-    local st = tick()
     while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
         local pPos = getTargetPos(o)
         if not pPos then break end
         local rdy, near, total = armyReady(pPos)
         if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [Army: " .. near .. "/" .. total .. "]" end
-        if rdy or (tick() - st > 12) then break end
+        if rdy then break end
         task.wait(0.1)
     end
 end
@@ -314,15 +317,10 @@ local function runF(rt, o, fl)
         local pPos = getTargetPos(o)
         if not pPos then break end
         equip()
-        cam.CFrame = CFrame.lookAt(pPos + Vector3.new(6, 9, 6), pPos)
+        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), pPos)
         local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
         if tl then pcall(function() tl:Activate() end) end
-        local sp, onScr = cam:WorldToViewportPoint(pPos)
-        if onScr then
-            clk(sp.X, sp.Y)
-        else
-            clk()
-        end
+        clk()
         task.wait(0.25)
     end
     hoverTarget = nil
@@ -346,3 +344,4 @@ task.spawn(function()
         end
     end
 end)
+
