@@ -1,57 +1,18 @@
 local SCRIPT_URL = "moyassilkatut"
-local CFG_FILE = "SnowballGamingTools_Reborn.json"
 
-local CG, VU, VIM, GS, UIS, TS, TCS, HS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("TextChatService"), game:GetService("HttpService")
+local CG, VU, VIM, GS, UIS, TS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService")
 local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
 
-local allKeys = {"FarmBoss"}
-for _, k in ipairs(allKeys) do getgenv()[k] = false end
+getgenv().FarmBoss = false
 getgenv().AutoRejoin = true
 local lVimT, lVimP = 0, Vector2.new(-9999, -9999)
-local deadBosses = {}
-
-local function saveCfg()
-    if not writefile then return end
-    pcall(function()
-        local data = {flags = {}}
-        for _, k in ipairs(allKeys) do data.flags[k] = getgenv()[k] == true end
-        writefile(CFG_FILE, HS:JSONEncode(data))
-    end)
-end
-
-local savedFlags = {}
-pcall(function()
-    if readfile and isfile and isfile(CFG_FILE) then
-        local data = HS:JSONDecode(readfile(CFG_FILE))
-        if data and data.flags then savedFlags = data.flags end
-    end
-end)
 
 local function mk(c, p, pr)
     local o = Instance.new(c, p)
     for k, v in pairs(pr) do o[k] = v end
     return o
-end
-
-local function chatNotify(msg, col)
-    pcall(function()
-        local snd = Instance.new("Sound", gPar)
-        snd.SoundId = "rbxassetid://4590662766"
-        snd.Volume = 1.5
-        snd:Play()
-        game:GetService("Debris"):AddItem(snd, 4)
-        if TCS.ChatVersion == Enum.ChatVersion.TextChatService then
-            local ch = TCS:FindFirstChild("TextChannels") and TCS.TextChannels:FindFirstChild("RBXGeneral")
-            if ch then
-                local hex = string.format("#%02X%02X%02X", math.floor(col.R * 255), math.floor(col.G * 255), math.floor(col.B * 255))
-                ch:DisplaySystemMessage('<font color="' .. hex .. '"><b>' .. msg .. '</b></font>')
-                return
-            end
-        end
-        game:GetService("StarterGui"):SetCore("ChatMakeSystemMessage", {Text = msg, Color = col, Font = Enum.Font.GothamBold, TextSize = 15})
-    end)
 end
 
 local function fakeTap(i)
@@ -107,7 +68,6 @@ mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local cHold = mk("ScrollingFrame", body, {Size = UDim2.new(1, -16, 1, -14), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = false})
 mk("UIListLayout", cHold, {Padding = UDim.new(0, 6)})
-
 local min, errC = false, nil
 onTap(minB, function()
     min = not min
@@ -117,7 +77,6 @@ onTap(minB, function()
 end)
 
 local function doRejoin()
-    saveCfg()
     local qot = queue_on_teleport or (syn and syn.queue_on_teleport)
     if qot and SCRIPT_URL:find("^http") then
         pcall(qot, 'repeat task.wait() until game:IsLoaded() loadstring(game:HttpGet("' .. SCRIPT_URL .. '?v=' .. tostring(tick()) .. '"))()')
@@ -127,33 +86,30 @@ local function doRejoin()
 end
 
 onTap(clsB, function()
-    for _, k in ipairs(allKeys) do getgenv()[k] = false end
+    getgenv().FarmBoss = false
     getgenv().AutoRejoin = false
     if errC then errC:Disconnect() end
     gui:Destroy()
 end)
 
-local tgl, tglLbl = {}, {}
-local function addTgl(pg, id, txt, cb, def)
-    local st = def or false
+local tglLbl = {}
+local function addTgl(pg, id, txt, cb)
+    local st = false
     local r = mk("Frame", pg, {Size = UDim2.new(1, -4, 0, 42), BackgroundColor3 = Color3.fromRGB(28, 30, 38), BorderSizePixel = 0, Active = false})
     mk("UICorner", r, {CornerRadius = UDim.new(0, 8)})
     mk("UIStroke", r, {Color = Color3.fromRGB(42, 46, 58), Thickness = 1})
     local lbl = mk("TextLabel", r, {Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = txt, TextColor3 = Color3.fromRGB(230, 233, 242), Font = Enum.Font.GothamSemibold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
     tglLbl[id] = lbl
-    local pl = mk("Frame", r, {Size = UDim2.new(0, 38, 0, 20), Position = UDim2.new(1, -48, 0.5, -10), BackgroundColor3 = st and Color3.fromRGB(36, 130, 210) or Color3.fromRGB(45, 49, 62), BorderSizePixel = 0, Active = false})
+    local pl = mk("Frame", r, {Size = UDim2.new(0, 38, 0, 20), Position = UDim2.new(1, -48, 0.5, -10), BackgroundColor3 = Color3.fromRGB(45, 49, 62), BorderSizePixel = 0, Active = false})
     mk("UICorner", pl, {CornerRadius = UDim.new(1, 0)})
-    local kn = mk("Frame", pl, {Size = UDim2.new(0, 14, 0, 14), Position = st and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = st and Color3.new(1, 1, 1) or Color3.fromRGB(160, 166, 182), BorderSizePixel = 0, Active = false})
+    local kn = mk("Frame", pl, {Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = Color3.fromRGB(160, 166, 182), BorderSizePixel = 0, Active = false})
     mk("UICorner", kn, {CornerRadius = UDim.new(1, 0)})
-    local function set(s, skipSave)
-        st = s
+    onTap(r, function()
+        st = not st
         TS:Create(pl, TweenInfo.new(0.18), {BackgroundColor3 = st and Color3.fromRGB(36, 130, 210) or Color3.fromRGB(45, 49, 62)}):Play()
         TS:Create(kn, TweenInfo.new(0.18), {Position = st and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = st and Color3.new(1, 1, 1) or Color3.fromRGB(160, 166, 182)}):Play()
         cb(st)
-        if not skipSave then saveCfg() end
-    end
-    tgl[id] = set
-    onTap(r, function() set(not st, false) end)
+    end)
 end
 
 local function clk(x, y)
@@ -185,10 +141,7 @@ local function equip()
     if not c then return end
     if c:FindFirstChildOfClass("Tool") or c:FindFirstChild("Stick") or c:FindFirstChild("Weapon") then return end
     local t, h = plr.Backpack:FindFirstChildOfClass("Tool"), c:FindFirstChildOfClass("Humanoid")
-    if t and h then
-        h:EquipTool(t)
-        return
-    end
+    if t and h then h:EquipTool(t) return end
     if tick() - lastEquipT < 1.5 then return end
     lastEquipT = tick()
     pcall(function()
@@ -206,56 +159,41 @@ end
 
 addTgl(cHold, "boss", "Boss Farm", function(v)
     getgenv().FarmBoss = v
-    if v then
-        deadBosses = {}
-        equip()
-    elseif tglLbl.boss then
-        tglLbl.boss.Text = "Boss Farm"
-    end
+    if v then equip() elseif tglLbl.boss then tglLbl.boss.Text = "Boss Farm" end
 end)
 
-if savedFlags.FarmBoss and tgl.boss then tgl.boss(true, true) end
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
 
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
-    if vm then
-        local t = vm:FindFirstChild("Torso") or vm.PrimaryPart
-        if t and t:IsA("BasePart") then return t.Position end
-        for _, p in ipairs(vm:GetDescendants()) do
-            if p:IsA("BasePart") and p.Transparency < 1 then return p.Position end
-        end
-    end
-    for _, p in ipairs(o:GetDescendants()) do
-        if p:IsA("BasePart") and p.Transparency < 1 then return p.Position end
-    end
+    local t = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
+    if t then return t.Position end
     if o:IsA("Model") then return o:GetPivot().Position end
     return nil
 end
 
-local function isEnemyAlive(o)
-    if not o or not o.Parent or deadBosses[o] then return false end
+local function isBossAlive(o)
+    if not o or not o.Parent then return false end
     local hp = o:GetAttribute("CurrentHP")
-    if hp ~= nil then return hp > 0 end
-    local hm = o:FindFirstChildOfClass("Humanoid")
-    return hm == nil or hm.Health > 0
+    return hp ~= nil and hp > 0
 end
 
 local function getNearBoss(pos)
     local fld = workspace:FindFirstChild("Enemies")
-    if not fld then return nil, math.huge end
-    local nO, mD = nil, math.huge
+    if not fld then return nil, "No Enemies" end
+    local nO, mD, cnt = nil, math.huge, 0
     for _, o in ipairs(fld:GetChildren()) do
-        if o:GetAttribute("IsBoss") == true and isEnemyAlive(o) then
-            local pPos = getPos(o)
-            if pPos then
-                local d = (pPos - pos).Magnitude
+        if o:GetAttribute("IsBoss") == true and isBossAlive(o) then
+            cnt += 1
+            local p = getPos(o)
+            if p then
+                local d = (p - pos).Magnitude
                 if d < mD then mD, nO = d, o end
             end
         end
     end
-    return nO, mD
+    return nO, cnt .. " Bosses"
 end
 
 local function alive(rt)
@@ -265,75 +203,68 @@ local function alive(rt)
     return h ~= nil and h.Health > 0
 end
 
-local function stick(rt, o, y, dur, fl)
+local function stick(rt, o, y, dur)
     local el, off = 0, Vector3.new(0, y, 0)
-    while el < dur and getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
-        local pPos = getPos(o)
-        if not pPos then break end
+    while el < dur and getgenv().FarmBoss and gui.Parent and alive(rt) and isBossAlive(o) do
+        local p = getPos(o)
+        if not p then break end
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(pPos + off)
+        rt.CFrame = CFrame.new(p + off)
         task.wait(0.03)
         el += 0.03
     end
 end
 
-local function hasSoldierNear(bPos)
+local function soldierNear(bPos)
     local sFld = workspace:FindFirstChild("Soldiers")
-    if not sFld then return true end
-    local myCount = 0
+    if not sFld then return true, 0, 0 end
+    local tot, nr = 0, 0
     for _, s in ipairs(sFld:GetChildren()) do
         if s:GetAttribute("Owner") == plr.Name then
             local hp = s:GetAttribute("HP")
             if hp == nil or hp > 0 then
-                myCount += 1
-                local sPos = getPos(s)
-                if sPos and (sPos - bPos).Magnitude <= 50 then
-                    return true
-                end
+                tot += 1
+                local sp = getPos(s)
+                if sp and (sp - bPos).Magnitude <= 50 then nr += 1 end
             end
         end
     end
-    return myCount == 0
-end
-
-local function runF(rt, o, fl, y)
-    local waitSt = tick()
-    while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) do
-        local pPos = getPos(o)
-        if not pPos then break end
-        if hasSoldierNear(pPos) or (tick() - waitSt >= 4) then break end
-        if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [Waiting Army]" end
-        stick(rt, o, y, 0.2, fl)
-    end
-    if tglLbl.boss and getgenv()[fl] then tglLbl.boss.Text = "Boss Farm [Attacking]" end
-    local atkSt = tick()
-    while getgenv()[fl] and gui.Parent and alive(rt) and isEnemyAlive(o) and (tick() - atkSt < 45) do
-        local pPos = getPos(o)
-        if not pPos then break end
-        equip()
-        rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(pPos + Vector3.new(0, y, 0))
-        cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), pPos)
-        local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
-        if tl then pcall(function() tl:Activate() end) end
-        clk()
-        stick(rt, o, y, 0.35, fl)
-    end
-    deadBosses[o] = true
+    return (tot == 0 or nr >= 1), nr, tot
 end
 
 task.spawn(function()
-    while gui.Parent and task.wait(0.1) do
+    while gui.Parent and task.wait(0.15) do
         if not getgenv().FarmBoss then continue end
         local c = plr.Character
         local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
         if not (rt and hm and hm.Health > 0) then continue end
         equip()
-        local o = getNearBoss(rt.Position)
-        if o then
-            runF(rt, o, "FarmBoss", 6.5)
-        elseif tglLbl.boss then
-            tglLbl.boss.Text = "Boss Farm [Waiting Spawn]"
+        local o, info = getNearBoss(rt.Position)
+        if not o then
+            if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [" .. info .. "]" end
+            continue
+        end
+        local wSt = tick()
+        while getgenv().FarmBoss and gui.Parent and alive(rt) and isBossAlive(o) do
+            local p = getPos(o)
+            if not p then break end
+            local rdy, nr, tot = soldierNear(p)
+            if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [Wait " .. nr .. "/" .. tot .. "]" end
+            if rdy or (tick() - wSt >= 4) then break end
+            stick(rt, o, 6.5, 0.2)
+        end
+        while getgenv().FarmBoss and gui.Parent and alive(rt) and isBossAlive(o) do
+            local p = getPos(o)
+            if not p then break end
+            if tglLbl.boss then tglLbl.boss.Text = "Boss Farm [HP: " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
+            equip()
+            rt.AssemblyLinearVelocity = Vector3.zero
+            rt.CFrame = CFrame.new(p + Vector3.new(0, 6.5, 0))
+            cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p)
+            local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
+            if tl then pcall(function() tl:Activate() end) end
+            clk()
+            stick(rt, o, 6.5, 0.35)
         end
     end
 end)
