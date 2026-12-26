@@ -1,13 +1,32 @@
 local SCRIPT_URL = "moyassilkatut"
+local CFG_FILE = "SnowballGamingTools_Reborn.json"
 
-local CG, VU, VIM, GS, UIS, TS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService")
+local CG, VU, VIM, GS, UIS, TS, HS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService")
 local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
 
-getgenv().FarmBoss = false
+local allKeys = {"FarmBoss", "BossESP", "FPSBoost", "AntiAFK"}
+for _, k in ipairs(allKeys) do getgenv()[k] = false end
 getgenv().AutoRejoin = true
 local lVimT, lVimP = 0, Vector2.new(-9999, -9999)
+
+local function saveCfg()
+    if not writefile then return end
+    pcall(function()
+        local data = {flags = {}}
+        for _, k in ipairs(allKeys) do data.flags[k] = getgenv()[k] == true end
+        writefile(CFG_FILE, HS:JSONEncode(data))
+    end)
+end
+
+local savedFlags = {}
+pcall(function()
+    if readfile and isfile and isfile(CFG_FILE) then
+        local data = HS:JSONDecode(readfile(CFG_FILE))
+        if data and data.flags then savedFlags = data.flags end
+    end
+end)
 
 local function mk(c, p, pr)
     local o = Instance.new(c, p)
@@ -34,7 +53,7 @@ local function onTap(f, cb)
 end
 
 local gui = mk("ScreenGui", gPar, {Name = "SnowballGamingTools", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
-local main = mk("Frame", gui, {Size = UDim2.new(0, 320, 0, 105), Position = UDim2.new(0, 15, 0.5, -52), BackgroundColor3 = Color3.fromRGB(20, 21, 26), BorderSizePixel = 0, Active = false})
+local main = mk("Frame", gui, {Size = UDim2.new(0, 320, 0, 210), Position = UDim2.new(0, 15, 0.5, -105), BackgroundColor3 = Color3.fromRGB(20, 21, 26), BorderSizePixel = 0, Active = false})
 mk("UICorner", main, {CornerRadius = UDim.new(0, 12)})
 mk("UIStroke", main, {Color = Color3.fromRGB(48, 52, 64), Thickness = 1.5})
 
@@ -64,19 +83,57 @@ local minT = mk("TextLabel", minB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTran
 local clsB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -30, 0, 6), BackgroundColor3 = Color3.fromRGB(185, 55, 50), Active = false})
 mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
 mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 12, Active = false})
-
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
-local cHold = mk("ScrollingFrame", body, {Size = UDim2.new(1, -16, 1, -14), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = false})
-mk("UIListLayout", cHold, {Padding = UDim.new(0, 6)})
-local min, errC = false, nil
+local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
+mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center})
+local cHold = mk("Frame", body, {Size = UDim2.new(1, -16, 1, -48), Position = UDim2.new(0, 8, 0, 44), BackgroundTransparency = 1, Active = false})
+
+local tabs, tBtns, tLbls, actT = {}, {}, {}, nil
+local function swTab(n)
+    actT = n
+    for k, pg in pairs(tabs) do
+        pg.Visible = (k == n)
+        local b, l, s = tBtns[k], tLbls[k], tBtns[k]:FindFirstChildOfClass("UIStroke")
+        local a = (k == n)
+        b.BackgroundColor3 = a and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(30, 33, 42)
+        l.TextColor3 = a and Color3.fromRGB(20, 21, 26) or Color3.fromRGB(180, 185, 200)
+        if s then s.Transparency = a and 1 or 0.3 end
+    end
+end
+
+local function mkTab(n, w)
+    local b = mk("Frame", tBar, {Size = UDim2.new(0, w, 0, 28), BackgroundColor3 = Color3.fromRGB(30, 33, 42), Active = false})
+    mk("UICorner", b, {CornerRadius = UDim.new(1, 0)})
+    mk("UIStroke", b, {Color = Color3.fromRGB(55, 60, 75), Thickness = 1, Transparency = 0.3})
+    local l = mk("TextLabel", b, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = n, TextColor3 = Color3.fromRGB(180, 185, 200), Font = Enum.Font.GothamBold, TextSize = 11, Active = false})
+    local pg = mk("ScrollingFrame", cHold, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false, Active = false})
+    mk("UIListLayout", pg, {Padding = UDim.new(0, 6)})
+    tabs[n], tBtns[n], tLbls[n] = pg, b, l
+    onTap(b, function() swTab(n) end)
+    return pg
+end
+
+local pFarm, pMisc = mkTab("Farms", 76), mkTab("Misc", 76)
+swTab("Farms")
+
+local min, afkC, errC = false, nil, nil
 onTap(minB, function()
     min = not min
     body.Visible = not min
-    main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 105)
+    main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 210)
     minT.Text = min and "+" or "—"
 end)
 
+local function clrEsp()
+    local fld = workspace:FindFirstChild("Enemies")
+    if not fld then return end
+    for _, v in ipairs(fld:GetDescendants()) do
+        if v.Name == "SBG_ESP" or v.Name == "SBG_Tag" then v:Destroy() end
+    end
+end
+
 local function doRejoin()
+    saveCfg()
     local qot = queue_on_teleport or (syn and syn.queue_on_teleport)
     if qot and SCRIPT_URL:find("^http") then
         pcall(qot, 'repeat task.wait() until game:IsLoaded() loadstring(game:HttpGet("' .. SCRIPT_URL .. '?v=' .. tostring(tick()) .. '"))()')
@@ -86,16 +143,18 @@ local function doRejoin()
 end
 
 onTap(clsB, function()
-    getgenv().FarmBoss = false
+    for _, k in ipairs(allKeys) do getgenv()[k] = false end
     getgenv().AutoRejoin = false
+    clrEsp()
+    if afkC then afkC:Disconnect() end
     if errC then errC:Disconnect() end
     gui:Destroy()
 end)
 
-local tglLbl = {}
+local tgl, tglLbl = {}, {}
 local function addTgl(pg, id, txt, cb)
     local st = false
-    local r = mk("Frame", pg, {Size = UDim2.new(1, -4, 0, 42), BackgroundColor3 = Color3.fromRGB(28, 30, 38), BorderSizePixel = 0, Active = false})
+    local r = mk("Frame", pg, {Size = UDim2.new(1, -4, 0, 38), BackgroundColor3 = Color3.fromRGB(28, 30, 38), BorderSizePixel = 0, Active = false})
     mk("UICorner", r, {CornerRadius = UDim.new(0, 8)})
     mk("UIStroke", r, {Color = Color3.fromRGB(42, 46, 58), Thickness = 1})
     local lbl = mk("TextLabel", r, {Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = txt, TextColor3 = Color3.fromRGB(230, 233, 242), Font = Enum.Font.GothamSemibold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
@@ -104,21 +163,24 @@ local function addTgl(pg, id, txt, cb)
     mk("UICorner", pl, {CornerRadius = UDim.new(1, 0)})
     local kn = mk("Frame", pl, {Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = Color3.fromRGB(160, 166, 182), BorderSizePixel = 0, Active = false})
     mk("UICorner", kn, {CornerRadius = UDim.new(1, 0)})
-    onTap(r, function()
-        st = not st
+    local function set(s, skipSave)
+        st = s
         TS:Create(pl, TweenInfo.new(0.18), {BackgroundColor3 = st and Color3.fromRGB(36, 130, 210) or Color3.fromRGB(45, 49, 62)}):Play()
         TS:Create(kn, TweenInfo.new(0.18), {Position = st and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = st and Color3.new(1, 1, 1) or Color3.fromRGB(160, 166, 182)}):Play()
         cb(st)
-    end)
+        if not skipSave then saveCfg() end
+    end
+    tgl[id] = set
+    onTap(r, function() set(not st, false) end)
 end
-
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
         x, y = c.X, c.Y
     end
     lVimT, lVimP = tick(), Vector2.new(x, y)
-    cHold.ScrollingEnabled = false
+    local cp = actT and tabs[actT]
+    if cp then cp.ScrollingEnabled = false end
     pcall(function()
         VIM:SendMouseMoveEvent(x, y, game)
         VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
@@ -127,7 +189,7 @@ local function clk(x, y)
         VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
     lVimT = tick()
-    cHold.ScrollingEnabled = true
+    if cp then cp.ScrollingEnabled = true end
 end
 
 local function clkGui(o)
@@ -157,9 +219,36 @@ local function equip()
     end
 end
 
-addTgl(cHold, "boss", "Boss Farm", function(v)
+addTgl(pFarm, "boss", "Boss Farm", function(v)
     getgenv().FarmBoss = v
     if v then equip() elseif tglLbl.boss then tglLbl.boss.Text = "Boss Farm" end
+end)
+
+addTgl(pMisc, "esp", "Boss ESP", function(v)
+    getgenv().BossESP = v
+    if not v then clrEsp() end
+end)
+
+addTgl(pMisc, "fps", "FPS Boost", function(v)
+    getgenv().FPSBoost = v
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") then d.Enabled = not v end
+    end
+end)
+
+addTgl(pMisc, "antiafk", "Anti-AFK", function(v)
+    getgenv().AntiAFK = v
+end)
+
+for k, id in pairs({BossESP = "esp", FPSBoost = "fps", AntiAFK = "antiafk"}) do
+    if savedFlags[k] and tgl[id] then tgl[id](true, true) end
+end
+
+afkC = plr.Idled:Connect(function()
+    if getgenv().AntiAFK then
+        VU:CaptureController()
+        VU:ClickButton2(Vector2.new())
+    end
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
@@ -178,6 +267,39 @@ local function isBossAlive(o)
     local hp = o:GetAttribute("CurrentHP")
     return hp ~= nil and hp > 0
 end
+
+task.spawn(function()
+    while gui.Parent and task.wait(0.6) do
+        local fld = workspace:FindFirstChild("Enemies")
+        if not getgenv().BossESP or not fld then continue end
+        local c = plr.Character
+        local rt = c and c:FindFirstChild("HumanoidRootPart")
+        for _, o in ipairs(fld:GetChildren()) do
+            local hl, tg = o:FindFirstChild("SBG_ESP"), o:FindFirstChild("SBG_Tag")
+            if o:GetAttribute("IsBoss") == true and isBossAlive(o) then
+                local vm = o:FindFirstChild("VisualModel")
+                local pt = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
+                if pt then
+                    local dist = rt and math.floor((pt.Position - rt.Position).Magnitude) or 0
+                    local bName = tostring(o:GetAttribute("NAME") or o.Name)
+                    local hp = tostring(o:GetAttribute("CurrentHP") or "")
+                    if not hl then
+                        hl = mk("Highlight", o, {Name = "SBG_ESP", DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, FillTransparency = 0.65, OutlineTransparency = 0, FillColor = Color3.fromRGB(255, 65, 85), OutlineColor = Color3.fromRGB(255, 65, 85)})
+                    end
+                    if not tg then
+                        tg = mk("BillboardGui", o, {Name = "SBG_Tag", Adornee = pt, Size = UDim2.new(0, 170, 0, 30), StudsOffset = Vector3.new(0, 4.5, 0), AlwaysOnTop = true})
+                        mk("TextLabel", tg, {Name = "Lbl", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Color3.fromRGB(255, 95, 110), TextStrokeTransparency = 0.3})
+                    end
+                    local l = tg:FindFirstChild("Lbl")
+                    if l then l.Text = bName .. " (" .. hp .. " HP) [" .. dist .. "m]" end
+                end
+            else
+                if hl then hl:Destroy() end
+                if tg then tg:Destroy() end
+            end
+        end
+    end
+end)
 
 local function getNearBoss(pos)
     local fld = workspace:FindFirstChild("Enemies")
