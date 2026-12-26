@@ -225,7 +225,7 @@ local function soldierNear(bPos)
             if hp == nil or hp > 0 then
                 tot += 1
                 local sp = getPos(s)
-                if sp and (sp - bPos).Magnitude <= 50 then nr += 1 end
+                if sp and (sp - bPos).Magnitude <= 25 then nr += 1 end
             end
         end
     end
