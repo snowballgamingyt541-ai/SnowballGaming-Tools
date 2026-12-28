@@ -193,6 +193,13 @@ local function clk(x, y)
 end
 
 local function clkGui(o)
+    if not o then return end
+    if firesignal then
+        pcall(function() firesignal(o.MouseButton1Click) end)
+        pcall(function() firesignal(o.Activated) end)
+        pcall(function() firesignal(o.MouseButton1Down) end)
+        pcall(function() firesignal(o.MouseButton1Up) end)
+    end
     local i = GS:GetGuiInset()
     clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
 end
@@ -413,25 +420,32 @@ local function useBaseAndPortal(rt)
     local ls = mu and mu:FindFirstChild("LeftSide")
     local btns = ls and ls:FindFirstChild("Buttons")
     local tpBtn = btns and btns:FindFirstChild("Teleport")
-    if tpBtn and tpBtn.Visible then
-        clkGui(tpBtn)
-        task.wait(0.25)
-    end
+    if tpBtn then clkGui(tpBtn) end
     local fr = mu and mu:FindFirstChild("Frames")
     local tpFr = fr and fr:FindFirstChild("Teleport")
+    if tpFr then tpFr.Visible = true end
+    task.wait(0.25)
     local top = tpFr and tpFr:FindFirstChild("Top")
     local b2 = top and top:FindFirstChild("B2")
-    if b2 and b2.Visible then
-        clkGui(b2)
-        task.wait(0.75)
-    end
+    if b2 then clkGui(b2) end
+    task.wait(0.85)
     local misc = workspace:FindFirstChild("Misc")
     local portal = misc and misc:FindFirstChild("Portal")
-    if portal and rt and rt.Parent then
+    local pPos = portal and (portal:IsA("BasePart") and portal.Position or (portal:IsA("Model") and portal:GetPivot().Position))
+    if pPos and rt and rt.Parent then
         rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = portal.CFrame + Vector3.new(0, 3, 0)
-        task.wait(0.15)
-        if firetouchinterest then
+        rt.CFrame = CFrame.new(pPos + Vector3.new(0, 3, 0))
+        task.wait(0.3)
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") then
+                local par = v.Parent
+                local vp = par and (par:IsA("BasePart") and par.Position or (par:IsA("Model") and par:GetPivot().Position))
+                if vp and (vp - pPos).Magnitude <= 18 then
+                    if fireproximityprompt then pcall(fireproximityprompt, v) end
+                end
+            end
+        end
+        if firetouchinterest and portal:IsA("BasePart") then
             pcall(function()
                 firetouchinterest(rt, portal, 0)
                 task.wait(0.05)
@@ -443,7 +457,7 @@ local function useBaseAndPortal(rt)
             task.wait(0.05)
             VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
         end)
-        task.wait(0.6)
+        task.wait(0.75)
     end
 end
 
@@ -516,7 +530,7 @@ task.spawn(function()
             stickOffset(rt, o, safeSide, 0.35, mode)
         end
         if not isEnemyAlive(o) then
-            engagedNames[tKey] = nil
+        engagedNames[tKey] = nil
         end
     end
 end)
