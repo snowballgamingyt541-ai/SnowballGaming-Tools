@@ -427,19 +427,22 @@ local function useBaseAndPortal(rt)
     local top = tpFr and tpFr:FindFirstChild("Top")
     local b2 = top and top:FindFirstChild("B2")
     if b2 then clkGui(b2, 24) end
-    task.wait(0.85)
+    task.wait(1.1)
     local misc = workspace:FindFirstChild("Misc")
     local portal = misc and misc:FindFirstChild("Portal")
     local pPos = portal and (portal:IsA("BasePart") and portal.Position or (portal:IsA("Model") and portal:GetPivot().Position))
     if pPos and rt and rt.Parent then
-        rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(pPos + Vector3.new(0, 3, 0))
-        task.wait(0.3)
+        local st = tick()
+        while tick() - st < 0.45 and rt and rt.Parent do
+            rt.AssemblyLinearVelocity = Vector3.zero
+            rt.CFrame = CFrame.new(pPos + Vector3.new(0, 3, 0))
+            task.wait(0.03)
+        end
         for _, v in ipairs(workspace:GetDescendants()) do
             if v:IsA("ProximityPrompt") then
                 local par = v.Parent
                 local vp = par and (par:IsA("BasePart") and par.Position or (par:IsA("Model") and par:GetPivot().Position))
-                if vp and (vp - pPos).Magnitude <= 18 then
+                if vp and (vp - pPos).Magnitude <= 14 then
                     if fireproximityprompt then pcall(fireproximityprompt, v) end
                 end
             end
@@ -456,7 +459,7 @@ local function useBaseAndPortal(rt)
             task.wait(0.05)
             VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
         end)
-        task.wait(0.75)
+        task.wait(0.8)
     end
 end
 
