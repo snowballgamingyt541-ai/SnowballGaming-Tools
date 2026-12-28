@@ -271,7 +271,6 @@ afkC = plr.Idled:Connect(function()
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
-
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
