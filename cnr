@@ -433,12 +433,9 @@ local function useBaseAndPortal(rt)
     local portal = misc and misc:FindFirstChild("Portal")
     local pPos = portal and (portal:IsA("BasePart") and portal.Position or (portal:IsA("Model") and portal:GetPivot().Position))
     if pPos and rt and rt.Parent then
-        local st = tick()
-        while tick() - st < 1.2 and rt and rt.Parent do
-            rt.AssemblyLinearVelocity = Vector3.zero
-            rt.CFrame = CFrame.new(pPos + Vector3.new(0, 3, 0))
-            task.wait(0.03)
-        end
+        rt.AssemblyLinearVelocity = Vector3.zero
+        rt.CFrame = CFrame.new(pPos)
+        task.wait(0.45)
         for _, v in ipairs(workspace:GetDescendants()) do
             if v:IsA("ProximityPrompt") then
                 local par = v.Parent
@@ -460,7 +457,8 @@ local function useBaseAndPortal(rt)
             task.wait(0.05)
             VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
         end)
-        task.wait(0.8)
+        clk()
+        task.wait(0.75)
     end
 end
 
