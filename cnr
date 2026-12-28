@@ -75,6 +75,7 @@ UIS.InputChanged:Connect(function(i)
         main.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y)
     end
 end)
+
 mk("TextLabel", hdr, {Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming's tools", TextColor3 = Color3.fromRGB(240, 242, 248), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
 local minB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -60, 0, 6), BackgroundColor3 = Color3.fromRGB(38, 41, 52), Active = false})
 mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
@@ -123,6 +124,7 @@ onTap(minB, function()
     main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 210)
     minT.Text = min and "+" or "—"
 end)
+
 local function clrEsp()
     local fld = workspace:FindFirstChild("Enemies")
     if not fld then return end
@@ -204,6 +206,7 @@ local function clkGui(o, offX)
     local i = GS:GetGuiInset()
     clk(btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 + i.X + (offX or 0), btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 + i.Y)
 end
+
 local lastEquipT = 0
 local function equip()
     local c = plr.Character
@@ -322,6 +325,7 @@ local function isValidTarget(o, mode)
     if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
 end
+
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Enemies")
@@ -420,14 +424,14 @@ local function useBaseAndPortal(rt)
     local ls = mu and mu:FindFirstChild("LeftSide")
     local btns = ls and ls:FindFirstChild("Buttons")
     local tpBtn = btns and btns:FindFirstChild("Teleport")
-    if tpBtn then clkGui(tpBtn, 42) end
+    if tpBtn then clkGui(tpBtn, 65) end
     local fr = mu and mu:FindFirstChild("Frames")
     local tpFr = fr and fr:FindFirstChild("Teleport")
     if tpFr then tpFr.Visible = true end
     task.wait(0.25)
     local top = tpFr and tpFr:FindFirstChild("Top")
     local b2 = top and top:FindFirstChild("B2")
-    if b2 then clkGui(b2, 42) end
+    if b2 then clkGui(b2, 65) end
     task.wait(1.1)
     local misc = workspace:FindFirstChild("Misc")
     local portal = misc and misc:FindFirstChild("Portal")
@@ -436,7 +440,28 @@ local function useBaseAndPortal(rt)
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(pPos)
         task.wait(0.5)
-        clk()
+        local disabledPrompts = {}
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") and v.Enabled then
+                local par = v.Parent
+                local vp = par and (par:IsA("BasePart") and par.Position or (par:IsA("Model") and par:GetPivot().Position))
+                if not vp or (vp - pPos).Magnitude > 14 then
+                    v.Enabled = false
+                    table.insert(disabledPrompts, v)
+                elseif fireproximityprompt then
+                    pcall(fireproximityprompt, v)
+                end
+            end
+        end
+        pcall(function()
+            VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+            task.wait(0.05)
+            VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+        end)
+        task.wait(0.15)
+        for _, v in ipairs(disabledPrompts) do
+            if v and v.Parent then v.Enabled = true end
+        end
         task.wait(0.75)
     end
 end
@@ -514,3 +539,4 @@ task.spawn(function()
         end
     end
 end)
+
