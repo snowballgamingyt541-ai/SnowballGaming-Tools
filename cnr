@@ -83,6 +83,7 @@ local minT = mk("TextLabel", minB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTran
 local clsB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -30, 0, 6), BackgroundColor3 = Color3.fromRGB(185, 55, 50), Active = false})
 mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
 mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 12, Active = false})
+
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
 mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center})
@@ -173,6 +174,7 @@ local function addTgl(pg, id, txt, cb)
     tgl[id] = set
     onTap(r, function() set(not st, false) end)
 end
+
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -203,7 +205,10 @@ local function equip()
     if not c then return end
     if c:FindFirstChildOfClass("Tool") or c:FindFirstChild("Stick") or c:FindFirstChild("Weapon") then return end
     local t, h = plr.Backpack:FindFirstChildOfClass("Tool"), c:FindFirstChildOfClass("Humanoid")
-    if t and h then h:EquipTool(t) return end
+    if t and h then
+        h:EquipTool(t)
+        return
+    end
     if tick() - lastEquipT < 1.5 then return end
     lastEquipT = tick()
     pcall(function()
@@ -230,17 +235,32 @@ end
 
 addTgl(pFarm, "boss", "Boss Farm", function(v)
     getgenv().FarmBoss = v
-    if v then offOtherFarms("boss") equip() elseif tglLbl.boss then tglLbl.boss.Text = "Boss Farm" end
+    if v then
+        offOtherFarms("boss")
+        equip()
+    elseif tglLbl.boss then
+        tglLbl.boss.Text = "Boss Farm"
+    end
 end)
 
 addTgl(pFarm, "boss2", "2nd boss farm", function(v)
     getgenv().FarmBoss2 = v
-    if v then offOtherFarms("boss2") equip() elseif tglLbl.boss2 then tglLbl.boss2.Text = "2nd boss farm" end
+    if v then
+        offOtherFarms("boss2")
+        equip()
+    elseif tglLbl.boss2 then
+        tglLbl.boss2.Text = "2nd boss farm"
+    end
 end)
 
 addTgl(pFarm, "robot", "Robot OSH Farm", function(v)
     getgenv().FarmRobot = v
-    if v then offOtherFarms("robot") equip() elseif tglLbl.robot then tglLbl.robot.Text = "Robot OSH Farm" end
+    if v then
+        offOtherFarms("robot")
+        equip()
+    elseif tglLbl.robot then
+        tglLbl.robot.Text = "Robot OSH Farm"
+    end
 end)
 
 addTgl(pMisc, "esp", "Boss ESP", function(v)
@@ -271,6 +291,7 @@ afkC = plr.Idled:Connect(function()
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
+
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
@@ -426,3 +447,4 @@ task.spawn(function()
         end
     end
 end)
+
