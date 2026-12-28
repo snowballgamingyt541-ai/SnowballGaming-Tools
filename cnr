@@ -75,7 +75,6 @@ UIS.InputChanged:Connect(function(i)
         main.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y)
     end
 end)
-
 mk("TextLabel", hdr, {Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming's tools", TextColor3 = Color3.fromRGB(240, 242, 248), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
 local minB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -60, 0, 6), BackgroundColor3 = Color3.fromRGB(38, 41, 52), Active = false})
 mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
@@ -83,6 +82,7 @@ local minT = mk("TextLabel", minB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTran
 local clsB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -30, 0, 6), BackgroundColor3 = Color3.fromRGB(185, 55, 50), Active = false})
 mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
 mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 12, Active = false})
+
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
 mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center})
@@ -123,7 +123,6 @@ onTap(minB, function()
     main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 210)
     minT.Text = min and "+" or "—"
 end)
-
 local function clrEsp()
     local fld = workspace:FindFirstChild("Enemies")
     if not fld then return end
@@ -173,6 +172,7 @@ local function addTgl(pg, id, txt, cb)
     tgl[id] = set
     onTap(r, function() set(not st, false) end)
 end
+
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -192,7 +192,7 @@ local function clk(x, y)
     if cp then cp.ScrollingEnabled = true end
 end
 
-local function clkGui(o)
+local function clkGui(o, offX)
     if not o then return end
     if firesignal then
         pcall(function() firesignal(o.MouseButton1Click) end)
@@ -201,9 +201,8 @@ local function clkGui(o)
         pcall(function() firesignal(o.MouseButton1Up) end)
     end
     local i = GS:GetGuiInset()
-    clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
+    clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X + (offX or 0), o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
 end
-
 local lastEquipT = 0
 local function equip()
     local c = plr.Character
@@ -296,6 +295,7 @@ afkC = plr.Idled:Connect(function()
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
+
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
@@ -321,7 +321,6 @@ local function isValidTarget(o, mode)
     if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
 end
-
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Enemies")
@@ -420,14 +419,14 @@ local function useBaseAndPortal(rt)
     local ls = mu and mu:FindFirstChild("LeftSide")
     local btns = ls and ls:FindFirstChild("Buttons")
     local tpBtn = btns and btns:FindFirstChild("Teleport")
-    if tpBtn then clkGui(tpBtn) end
+    if tpBtn then clkGui(tpBtn, 24) end
     local fr = mu and mu:FindFirstChild("Frames")
     local tpFr = fr and fr:FindFirstChild("Teleport")
     if tpFr then tpFr.Visible = true end
     task.wait(0.25)
     local top = tpFr and tpFr:FindFirstChild("Top")
     local b2 = top and top:FindFirstChild("B2")
-    if b2 then clkGui(b2) end
+    if b2 then clkGui(b2, 24) end
     task.wait(0.85)
     local misc = workspace:FindFirstChild("Misc")
     local portal = misc and misc:FindFirstChild("Portal")
@@ -530,7 +529,7 @@ task.spawn(function()
             stickOffset(rt, o, safeSide, 0.35, mode)
         end
         if not isEnemyAlive(o) then
-        engagedNames[tKey] = nil
+            engagedNames[tKey] = nil
         end
     end
 end)
