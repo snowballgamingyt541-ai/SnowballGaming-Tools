@@ -6,7 +6,7 @@ local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
 
-local allKeys = {"FarmBoss", "FarmBoss2", "BossESP", "FPSBoost", "AntiAFK"}
+local allKeys = {"FarmBoss", "FarmBoss2", "FarmRobot", "BossESP", "FPSBoost", "AntiAFK"}
 for _, k in ipairs(allKeys) do getgenv()[k] = false end
 getgenv().AutoRejoin = true
 local lVimT, lVimP = 0, Vector2.new(-9999, -9999)
@@ -219,24 +219,28 @@ local function equip()
     end
 end
 
+local function offOtherFarms(act)
+    for id, k in pairs({boss = "FarmBoss", boss2 = "FarmBoss2", robot = "FarmRobot"}) do
+        if id ~= act and getgenv()[k] and tgl[id] then
+            getgenv()[k] = false
+            tgl[id](false, true)
+        end
+    end
+end
+
 addTgl(pFarm, "boss", "Boss Farm", function(v)
     getgenv().FarmBoss = v
-    if v then
-        if getgenv().FarmBoss2 and tgl.boss2 then getgenv().FarmBoss2 = false tgl.boss2(false, true) end
-        equip()
-    elseif tglLbl.boss then
-        tglLbl.boss.Text = "Boss Farm"
-    end
+    if v then offOtherFarms("boss") equip() elseif tglLbl.boss then tglLbl.boss.Text = "Boss Farm" end
 end)
 
 addTgl(pFarm, "boss2", "2nd boss farm", function(v)
     getgenv().FarmBoss2 = v
-    if v then
-        if getgenv().FarmBoss and tgl.boss then getgenv().FarmBoss = false tgl.boss(false, true) end
-        equip()
-    elseif tglLbl.boss2 then
-        tglLbl.boss2.Text = "2nd boss farm"
-    end
+    if v then offOtherFarms("boss2") equip() elseif tglLbl.boss2 then tglLbl.boss2.Text = "2nd boss farm" end
+end)
+
+addTgl(pFarm, "robot", "Robot OSH Farm", function(v)
+    getgenv().FarmRobot = v
+    if v then offOtherFarms("robot") equip() elseif tglLbl.robot then tglLbl.robot.Text = "Robot OSH Farm" end
 end)
 
 addTgl(pMisc, "esp", "Boss ESP", function(v)
@@ -277,18 +281,20 @@ local function getPos(o)
     return nil
 end
 
-local function isBossAlive(o)
+local function isEnemyAlive(o)
     if not o or not o.Parent then return false end
     local hp = o:GetAttribute("CurrentHP")
     return hp ~= nil and hp > 0
 end
 
-local function isValidBoss(o, skipWE)
-    if o:GetAttribute("IsBoss") ~= true or not isBossAlive(o) then return false end
-    if skipWE then
-        local nm = tostring(o:GetAttribute("NAME") or o.Name):lower()
-        if nm:find("world eater", 1, true) then return false end
+local function isValidTarget(o, mode)
+    if not isEnemyAlive(o) then return false end
+    local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
+    if mode == "robot" then
+        return nm == "robot osh"
     end
+    if o:GetAttribute("IsBoss") ~= true then return false end
+    if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
 end
 
@@ -300,7 +306,7 @@ task.spawn(function()
         local rt = c and c:FindFirstChild("HumanoidRootPart")
         for _, o in ipairs(fld:GetChildren()) do
             local hl, tg = o:FindFirstChild("SBG_ESP"), o:FindFirstChild("SBG_Tag")
-            if o:GetAttribute("IsBoss") == true and isBossAlive(o) then
+            if o:GetAttribute("IsBoss") == true and isEnemyAlive(o) then
                 local vm = o:FindFirstChild("VisualModel")
                 local pt = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
                 if pt then
@@ -325,12 +331,12 @@ task.spawn(function()
     end
 end)
 
-local function getNearBoss(pos, skipWE)
+local function getNearTarget(pos, mode)
     local fld = workspace:FindFirstChild("Enemies")
     if not fld then return nil, "No Enemies" end
     local nO, mD, cnt = nil, math.huge, 0
     for _, o in ipairs(fld:GetChildren()) do
-        if isValidBoss(o, skipWE) then
+        if isValidTarget(o, mode) then
             cnt += 1
             local p = getPos(o)
             if p then
@@ -339,7 +345,7 @@ local function getNearBoss(pos, skipWE)
             end
         end
     end
-    return nO, cnt .. " Bosses"
+    return nO, cnt .. (mode == "robot" and " Robots" or " Bosses")
 end
 
 local function alive(rt)
@@ -349,13 +355,16 @@ local function alive(rt)
     return h ~= nil and h.Health > 0
 end
 
-local function anyBossActive()
-    return getgenv().FarmBoss or getgenv().FarmBoss2
+local function getActiveMode()
+    if getgenv().FarmBoss then return "boss", "Boss Farm", tglLbl.boss end
+    if getgenv().FarmBoss2 then return "boss2", "2nd boss farm", tglLbl.boss2 end
+    if getgenv().FarmRobot then return "robot", "Robot OSH Farm", tglLbl.robot end
+    return nil
 end
 
-local function stick(rt, o, y, dur)
+local function stick(rt, o, y, dur, mode)
     local el, off = 0, Vector3.new(0, y, 0)
-    while el < dur and anyBossActive() and gui.Parent and alive(rt) and isBossAlive(o) do
+    while el < dur and select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
         local p = getPos(o)
         if not p then break end
         rt.AssemblyLinearVelocity = Vector3.zero
@@ -384,28 +393,26 @@ end
 
 task.spawn(function()
     while gui.Parent and task.wait(0.15) do
-        if not anyBossActive() then continue end
-        local skipWE = getgenv().FarmBoss2 == true
-        local actLbl = skipWE and tglLbl.boss2 or tglLbl.boss
-        local baseTxt = skipWE and "2nd boss farm" or "Boss Farm"
+        local mode, baseTxt, actLbl = getActiveMode()
+        if not mode then continue end
         local c = plr.Character
         local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
         if not (rt and hm and hm.Health > 0) then continue end
         equip()
-        local o, info = getNearBoss(rt.Position, skipWE)
+        local o, info = getNearTarget(rt.Position, mode)
         if not o then
             if actLbl then actLbl.Text = baseTxt .. " [" .. info .. "]" end
             continue
         end
-        while anyBossActive() and (getgenv().FarmBoss2 == skipWE) and gui.Parent and alive(rt) and isBossAlive(o) do
+        while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
             local p = getPos(o)
             if not p then break end
             local rdy, nr, tot = soldierNear(p)
             if actLbl then actLbl.Text = baseTxt .. " [Wait " .. nr .. "/" .. tot .. "]" end
             if rdy then break end
-            stick(rt, o, 6.5, 0.2)
+            stick(rt, o, 6.5, 0.2, mode)
         end
-        while anyBossActive() and (getgenv().FarmBoss2 == skipWE) and gui.Parent and alive(rt) and isBossAlive(o) do
+        while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
             local p = getPos(o)
             if not p then break end
             if actLbl then actLbl.Text = baseTxt .. " [HP: " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
@@ -416,7 +423,7 @@ task.spawn(function()
             local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
             if tl then pcall(function() tl:Activate() end) end
             clk()
-            stick(rt, o, 6.5, 0.35)
+            stick(rt, o, 6.5, 0.35, mode)
         end
     end
 end)
