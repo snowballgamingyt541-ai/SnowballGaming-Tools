@@ -367,7 +367,7 @@ end
 
 local function soldierNear(bPos)
     local sFld = workspace:FindFirstChild("Soldiers")
-    if not sFld then return true, 0, 0 end
+    if not sFld then return false, 0, 0 end
     local tot, nr = 0, 0
     for _, s in ipairs(sFld:GetChildren()) do
         if s:GetAttribute("Owner") == plr.Name then
@@ -379,7 +379,7 @@ local function soldierNear(bPos)
             end
         end
     end
-    return (tot == 0 or nr >= 1), nr, tot
+    return (nr >= 1), nr, tot
 end
 
 task.spawn(function()
