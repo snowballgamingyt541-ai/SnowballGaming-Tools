@@ -192,7 +192,7 @@ local function clk(x, y)
     if cp then cp.ScrollingEnabled = true end
 end
 
-local function clkGui(o)
+local function clkGui(o, offX)
     if not o then return end
     local btn = o:IsA("GuiButton") and o or o:FindFirstChildWhichIsA("GuiButton", true) or o
     if firesignal and btn:IsA("GuiButton") then
@@ -202,7 +202,7 @@ local function clkGui(o)
         pcall(function() firesignal(btn.MouseButton1Up) end)
     end
     local i = GS:GetGuiInset()
-    clk(btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 + i.X, btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 + i.Y)
+    clk(btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 + i.X + (offX or 0), btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 + i.Y)
 end
 local lastEquipT = 0
 local function equip()
@@ -420,14 +420,14 @@ local function useBaseAndPortal(rt)
     local ls = mu and mu:FindFirstChild("LeftSide")
     local btns = ls and ls:FindFirstChild("Buttons")
     local tpBtn = btns and btns:FindFirstChild("Teleport")
-    if tpBtn then clkGui(tpBtn) end
+    if tpBtn then clkGui(tpBtn, 42) end
     local fr = mu and mu:FindFirstChild("Frames")
     local tpFr = fr and fr:FindFirstChild("Teleport")
     if tpFr then tpFr.Visible = true end
     task.wait(0.25)
     local top = tpFr and tpFr:FindFirstChild("Top")
     local b2 = top and top:FindFirstChild("B2")
-    if b2 then clkGui(b2) end
+    if b2 then clkGui(b2, 42) end
     task.wait(1.1)
     local misc = workspace:FindFirstChild("Misc")
     local portal = misc and misc:FindFirstChild("Portal")
@@ -435,28 +435,7 @@ local function useBaseAndPortal(rt)
     if pPos and rt and rt.Parent then
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(pPos)
-        task.wait(0.45)
-        for _, v in ipairs(workspace:GetDescendants()) do
-            if v:IsA("ProximityPrompt") then
-                local par = v.Parent
-                local vp = par and (par:IsA("BasePart") and par.Position or (par:IsA("Model") and par:GetPivot().Position))
-                if vp and (vp - pPos).Magnitude <= 14 then
-                    if fireproximityprompt then pcall(fireproximityprompt, v) end
-                end
-            end
-        end
-        if firetouchinterest and portal:IsA("BasePart") then
-            pcall(function()
-                firetouchinterest(rt, portal, 0)
-                task.wait(0.05)
-                firetouchinterest(rt, portal, 1)
-            end)
-        end
-        pcall(function()
-            VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-            task.wait(0.05)
-            VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-        end)
+        task.wait(0.5)
         clk()
         task.wait(0.75)
     end
