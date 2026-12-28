@@ -430,9 +430,8 @@ task.spawn(function()
             continue
         end
         local tKey = tostring(o:GetAttribute("NAME") or o.Name)
-        local curHp, maxHp = o:GetAttribute("CurrentHP"), o:GetAttribute("MaxHP")
-        local alreadyInFight = (curHp and maxHp and curHp < maxHp) or engagedNames[tKey]
-        if not alreadyInFight then
+        local startHp = o:GetAttribute("CurrentHP")
+        if not engagedNames[tKey] then
             while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
                 local p = getPos(o)
                 if not p then break end
@@ -443,11 +442,11 @@ task.spawn(function()
             end
         end
         while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
-            local chp, mhp = o:GetAttribute("CurrentHP"), o:GetAttribute("MaxHP")
-            if chp and mhp and chp < mhp then break end
+            local chp = o:GetAttribute("CurrentHP")
+            if chp and startHp and chp < startHp then break end
             local p = getPos(o)
             if not p then break end
-            if actLbl then actLbl.Text = baseTxt .. " [Aggroing...]" end
+            if actLbl then actLbl.Text = baseTxt .. " [Aggro: " .. tostring(chp) .. "]" end
             equip()
             rt.AssemblyLinearVelocity = Vector3.zero
             rt.CFrame = CFrame.new(p + Vector3.new(0, hoverY, 0))
@@ -455,7 +454,7 @@ task.spawn(function()
             local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
             if tl then pcall(function() tl:Activate() end) end
             clk()
-            stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.3, mode)
+            stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.95, mode)
         end
         engagedNames[tKey] = true
         local lastHp, stallT = o:GetAttribute("CurrentHP"), tick()
@@ -466,6 +465,7 @@ task.spawn(function()
             if chp ~= lastHp then
                 lastHp, stallT = chp, tick()
             elseif tick() - stallT >= 5 then
+                startHp = chp
                 break
             end
             if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]" end
