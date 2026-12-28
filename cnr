@@ -192,16 +192,17 @@ local function clk(x, y)
     if cp then cp.ScrollingEnabled = true end
 end
 
-local function clkGui(o, offX)
+local function clkGui(o)
     if not o then return end
-    if firesignal then
-        pcall(function() firesignal(o.MouseButton1Click) end)
-        pcall(function() firesignal(o.Activated) end)
-        pcall(function() firesignal(o.MouseButton1Down) end)
-        pcall(function() firesignal(o.MouseButton1Up) end)
+    local btn = o:IsA("GuiButton") and o or o:FindFirstChildWhichIsA("GuiButton", true) or o
+    if firesignal and btn:IsA("GuiButton") then
+        pcall(function() firesignal(btn.MouseButton1Click) end)
+        pcall(function() firesignal(btn.Activated) end)
+        pcall(function() firesignal(btn.MouseButton1Down) end)
+        pcall(function() firesignal(btn.MouseButton1Up) end)
     end
     local i = GS:GetGuiInset()
-    clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X + (offX or 0), o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
+    clk(btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 + i.X, btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 + i.Y)
 end
 local lastEquipT = 0
 local function equip()
@@ -419,21 +420,21 @@ local function useBaseAndPortal(rt)
     local ls = mu and mu:FindFirstChild("LeftSide")
     local btns = ls and ls:FindFirstChild("Buttons")
     local tpBtn = btns and btns:FindFirstChild("Teleport")
-    if tpBtn then clkGui(tpBtn, 24) end
+    if tpBtn then clkGui(tpBtn) end
     local fr = mu and mu:FindFirstChild("Frames")
     local tpFr = fr and fr:FindFirstChild("Teleport")
     if tpFr then tpFr.Visible = true end
     task.wait(0.25)
     local top = tpFr and tpFr:FindFirstChild("Top")
     local b2 = top and top:FindFirstChild("B2")
-    if b2 then clkGui(b2, 24) end
+    if b2 then clkGui(b2) end
     task.wait(1.1)
     local misc = workspace:FindFirstChild("Misc")
     local portal = misc and misc:FindFirstChild("Portal")
     local pPos = portal and (portal:IsA("BasePart") and portal.Position or (portal:IsA("Model") and portal:GetPivot().Position))
     if pPos and rt and rt.Parent then
         local st = tick()
-        while tick() - st < 0.45 and rt and rt.Parent do
+        while tick() - st < 1.2 and rt and rt.Parent do
             rt.AssemblyLinearVelocity = Vector3.zero
             rt.CFrame = CFrame.new(pPos + Vector3.new(0, 3, 0))
             task.wait(0.03)
