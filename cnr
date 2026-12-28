@@ -83,7 +83,6 @@ local minT = mk("TextLabel", minB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTran
 local clsB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -30, 0, 6), BackgroundColor3 = Color3.fromRGB(185, 55, 50), Active = false})
 mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
 mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 12, Active = false})
-
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
 mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center})
@@ -174,7 +173,6 @@ local function addTgl(pg, id, txt, cb)
     tgl[id] = set
     onTap(r, function() set(not st, false) end)
 end
-
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -291,7 +289,6 @@ afkC = plr.Idled:Connect(function()
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
-
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
@@ -382,8 +379,8 @@ local function getActiveMode()
     return nil
 end
 
-local function stick(rt, o, y, dur, mode)
-    local el, off = 0, Vector3.new(0, y, 0)
+local function stickOffset(rt, o, off, dur, mode)
+    local el = 0
     while el < dur and select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
         local p = getPos(o)
         if not p then break end
@@ -411,40 +408,62 @@ local function soldierNear(bPos)
     return (nr >= 1), nr, tot
 end
 
+local engagedNames = {}
+local hoverY = 6.5
+local safeSide = Vector3.new(35, 10, 0)
+
 task.spawn(function()
     while gui.Parent and task.wait(0.15) do
         local mode, baseTxt, actLbl = getActiveMode()
-        if not mode then continue end
+        if not mode then
+            engagedNames = {}
+            continue
+        end
         local c = plr.Character
         local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
         if not (rt and hm and hm.Health > 0) then continue end
         equip()
         local o, info = getNearTarget(rt.Position, mode)
         if not o then
+            engagedNames = {}
             if actLbl then actLbl.Text = baseTxt .. " [" .. info .. "]" end
             continue
         end
-        while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
-            local p = getPos(o)
-            if not p then break end
-            local rdy, nr, tot = soldierNear(p)
-            if actLbl then actLbl.Text = baseTxt .. " [Wait " .. nr .. "/" .. tot .. "]" end
-            if rdy then break end
-            stick(rt, o, 6.5, 0.2, mode)
+        local tKey = tostring(o:GetAttribute("NAME") or o.Name)
+        local curHp, maxHp = o:GetAttribute("CurrentHP"), o:GetAttribute("MaxHP")
+        local alreadyInFight = (curHp and maxHp and curHp < maxHp) or engagedNames[tKey]
+        if not alreadyInFight then
+            while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
+                local p = getPos(o)
+                if not p then break end
+                local rdy, nr, tot = soldierNear(p)
+                if actLbl then actLbl.Text = baseTxt .. " [Wait " .. nr .. "/" .. tot .. "]" end
+                if rdy then break end
+                stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.2, mode)
+            end
         end
-        while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
+        engagedNames[tKey] = true
+        for _ = 1, 3 do
+            if not (select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o)) then break end
             local p = getPos(o)
             if not p then break end
-            if actLbl then actLbl.Text = baseTxt .. " [HP: " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
             equip()
             rt.AssemblyLinearVelocity = Vector3.zero
-            rt.CFrame = CFrame.new(p + Vector3.new(0, 6.5, 0))
+            rt.CFrame = CFrame.new(p + Vector3.new(0, hoverY, 0))
             cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p)
             local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
             if tl then pcall(function() tl:Activate() end) end
             clk()
-            stick(rt, o, 6.5, 0.35, mode)
+            stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.25, mode)
+        end
+        while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
+            local p = getPos(o)
+            if not p then break end
+            if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
+            stickOffset(rt, o, safeSide, 0.35, mode)
+        end
+        if not isEnemyAlive(o) then
+            engagedNames[tKey] = nil
         end
     end
 end)
-
