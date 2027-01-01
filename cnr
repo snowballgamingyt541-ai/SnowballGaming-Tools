@@ -1,10 +1,11 @@
-local SCRIPT_URL = "moyassilkatut"
+\local SCRIPT_URL = "moyassilkatut"
 local CFG_FILE = "SnowballGamingTools_Reborn.json"
 
 local CG, VU, VIM, GS, UIS, TS, HS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService")
 local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
+if gPar:FindFirstChild("SBG_MoneyTest") then gPar.SBG_MoneyTest:Destroy() end
 
 local allKeys = {"FarmBoss", "FarmBoss2", "FarmRobot", "FarmMoney", "BossESP", "FPSBoost", "AntiAFK"}
 for _, k in ipairs(allKeys) do getgenv()[k] = false end
@@ -157,6 +158,7 @@ onTap(clsB, function()
     if errC then errC:Disconnect() end
     gui:Destroy()
 end)
+
 local tgl, tglLbl = {}, {}
 local function addTgl(pg, id, txt, cb)
     local st = false
@@ -179,7 +181,6 @@ local function addTgl(pg, id, txt, cb)
     tgl[id] = set
     onTap(r, function() set(not st, false) end)
 end
-
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
@@ -196,21 +197,12 @@ local function clk(x, y)
     lVimT = tick()
 end
 
-local function clkGui(o)
-    if not o then return end
-    local i = GS:GetGuiInset()
-    clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
-end
-
 local lastEquipT = 0
 local function equip()
     local c = plr.Character
     if not c or c:FindFirstChildOfClass("Tool") or c:FindFirstChild("Stick") or c:FindFirstChild("Weapon") then return end
     local t, h = plr.Backpack:FindFirstChildOfClass("Tool"), c:FindFirstChildOfClass("Humanoid")
-    if t and h then
-        h:EquipTool(t)
-        return
-    end
+    if t and h then h:EquipTool(t) return end
     if tick() - lastEquipT < 1.5 then return end
     lastEquipT = tick()
     pcall(function()
@@ -218,13 +210,8 @@ local function equip()
         task.wait(0.05)
         VIM:SendKeyEvent(false, Enum.KeyCode.One, false, game)
     end)
-    for _, g in ipairs(plr.PlayerGui:GetDescendants()) do
-        if (g:IsA("TextButton") or g:IsA("ImageButton")) and g.Visible and (g.Name == "1" or g.Name == "Slot1") then
-            clkGui(g)
-            break
-        end
-    end
 end
+
 local function offOtherFarms(act)
     for id, k in pairs({boss = "FarmBoss", boss2 = "FarmBoss2", robot = "FarmRobot", money = "FarmMoney"}) do
         if id ~= act and getgenv()[k] and tgl[id] then
@@ -266,9 +253,7 @@ addTgl(pMisc, "fps", "FPS Boost", function(v)
     end
 end)
 
-addTgl(pMisc, "antiafk", "Anti-AFK", function(v)
-    getgenv().AntiAFK = v
-end)
+addTgl(pMisc, "antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
 
 for k, id in pairs({BossESP = "esp", FPSBoost = "fps", AntiAFK = "antiafk"}) do
     if savedFlags[k] and tgl[id] then tgl[id](true, true) end
@@ -282,13 +267,14 @@ errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then do
 
 local function getPos(o)
     if not o or not o.Parent then return nil end
+    local hb = o:FindFirstChild("HITBOX")
+    if hb and hb:IsA("BasePart") then return hb.Position end
     local vm = o:FindFirstChild("VisualModel")
     local t = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
     if t then return t.Position end
     local bp = o:FindFirstChildWhichIsA("BasePart", true)
     if bp then return bp.Position end
-    if o:IsA("Model") or o:IsA("BasePart") then return o:GetPivot().Position end
-    return nil
+    return (o:IsA("Model") or o:IsA("BasePart")) and o:GetPivot().Position or nil
 end
 
 local function isEnemyAlive(o)
@@ -313,8 +299,7 @@ task.spawn(function()
         for _, o in ipairs(fld:GetChildren()) do
             local hl, tg = o:FindFirstChild("SBG_ESP"), o:FindFirstChild("SBG_Tag")
             if o:GetAttribute("IsBoss") == true and isEnemyAlive(o) then
-                local vm = o:FindFirstChild("VisualModel")
-                local pt = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
+                local pt = o:FindFirstChild("HITBOX") or o:FindFirstChildWhichIsA("BasePart", true)
                 if pt then
                     local dist = rt and math.floor((pt.Position - rt.Position).Magnitude) or 0
                     local bName, hp = tostring(o:GetAttribute("NAME") or o.Name), tostring(o:GetAttribute("CurrentHP") or "")
@@ -346,19 +331,6 @@ local function getNearTarget(pos, mode)
         end
     end
     return nO, cnt .. (mode == "money" and " Mobs" or (mode == "robot" and " Robots" or " Bosses"))
-end
-
-local function getMobZones()
-    local z = {}
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("BasePart") then
-            local ln = (v.Name .. " " .. (v.Parent and v.Parent.Name or "")):lower()
-            if (ln:find("pig", 1, true) or ln:find("golem", 1, true)) and not v:IsDescendantOf(workspace:FindFirstChild("Enemies") or game) then
-                table.insert(z, v.Position)
-            end
-        end
-    end
-    return z
 end
 
 local function alive(rt)
@@ -401,10 +373,10 @@ local function soldierNear(bPos)
     return (nr >= 1), nr, tot
 end
 
-local engagedNames, hoverY, safeSide, zIdx = {}, 6.5, Vector3.new(35, 10, 0), 1
+local engagedNames, hoverY, safeSide = {}, 6.5, Vector3.new(35, 10, 0)
 
 task.spawn(function()
-    while gui.Parent and task.wait(0.15) do
+    while gui.Parent and task.wait(0.1) do
         local mode, baseTxt, actLbl = getActiveMode()
         if not mode then
             engagedNames = {}
@@ -417,33 +389,25 @@ task.spawn(function()
         local o, info = getNearTarget(rt.Position, mode)
         if not o then
             engagedNames = {}
-            if mode == "money" then
-                local zs = getMobZones()
-                if #zs > 0 then
-                    zIdx = (zIdx % #zs) + 1
-                    rt.AssemblyLinearVelocity = Vector3.zero
-                    rt.CFrame = CFrame.new(zs[zIdx] + Vector3.new(0, 12, 0))
-                    if actLbl then actLbl.Text = "Money Farm [Scan " .. zIdx .. "/" .. #zs .. "]" end
-                    task.wait(0.35)
-                    continue
-                end
-            end
             if actLbl then actLbl.Text = baseTxt .. " [" .. info .. "]" end
             continue
         end
         if mode == "money" then
-            while select(1, getActiveMode()) == "money" and gui.Parent and alive(rt) and isEnemyAlive(o) do
-                local p = getPos(o)
-                if not p then break end
-                if actLbl then actLbl.Text = "Money Farm [" .. tostring(o:GetAttribute("NAME") or o.Name) .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
-                equip()
+            local hb = o:FindFirstChild("HITBOX") or o:FindFirstChildWhichIsA("BasePart", true)
+            local p = getPos(o)
+            if p then
+                if actLbl then actLbl.Text = "Money Farm [" .. tostring(o.Name) .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
                 rt.AssemblyLinearVelocity = Vector3.zero
-                rt.CFrame = CFrame.new(p + Vector3.new(0, hoverY, 0))
-                cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p)
-                local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
-                if tl then pcall(function() tl:Activate() end) end
+                rt.CFrame = CFrame.new(p + Vector3.new(0, 2, 0))
+                local tl = c:FindFirstChildOfClass("Tool")
+                if tl then
+                    pcall(function() tl:Activate() end)
+                    local hnd = tl:FindFirstChild("Handle")
+                    if firetouchinterest and hb and hnd then
+                        pcall(function() firetouchinterest(hnd, hb, 0) firetouchinterest(hnd, hb, 1) end)
+                    end
+                end
                 clk()
-                stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.35, "money")
             end
             continue
         end
