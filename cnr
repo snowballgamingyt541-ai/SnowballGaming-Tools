@@ -1,4 +1,4 @@
-\local SCRIPT_URL = "moyassilkatut"
+local SCRIPT_URL = "moyassilkatut"
 local CFG_FILE = "SnowballGamingTools_Reborn.json"
 
 local CG, VU, VIM, GS, UIS, TS, HS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService")
