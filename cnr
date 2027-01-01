@@ -59,7 +59,6 @@ local function onTap(f, cb)
         end
     end)
 end
-
 local gui = mk("ScreenGui", gPar, {Name = "SnowballGamingTools", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
 local main = mk("Frame", gui, {Size = UDim2.new(0, 320, 0, 210), Position = UDim2.new(0, 15, 0.5, -105), BackgroundColor3 = Color3.fromRGB(20, 21, 26), BorderSizePixel = 0, Active = false})
 mk("UICorner", main, {CornerRadius = UDim.new(0, 12)})
@@ -83,6 +82,7 @@ UIS.InputChanged:Connect(function(i)
         main.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y)
     end
 end)
+
 mk("TextLabel", hdr, {Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming's tools", TextColor3 = Color3.fromRGB(240, 242, 248), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
 local minB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -60, 0, 6), BackgroundColor3 = Color3.fromRGB(38, 41, 52), Active = false})
 mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
@@ -95,7 +95,6 @@ local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2
 local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
 mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center})
 local cHold = mk("Frame", body, {Size = UDim2.new(1, -16, 1, -48), Position = UDim2.new(0, 8, 0, 44), BackgroundTransparency = 1, Active = false})
-
 local tabs, tBtns, tLbls, actT = {}, {}, {}, nil
 local function swTab(n)
     actT = n
@@ -131,6 +130,7 @@ onTap(minB, function()
     main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 210)
     minT.Text = min and "+" or "—"
 end)
+
 local function clrEsp()
     local fld = workspace:FindFirstChild("Enemies")
     if not fld then return end
@@ -157,7 +157,6 @@ onTap(clsB, function()
     if errC then errC:Disconnect() end
     gui:Destroy()
 end)
-
 local tgl, tglLbl = {}, {}
 local function addTgl(pg, id, txt, cb)
     local st = false
@@ -197,16 +196,12 @@ local function clk(x, y)
     lVimT = tick()
 end
 
-local function clkGui(o, offX)
+local function clkGui(o)
     if not o then return end
-    local btn = o:IsA("GuiButton") and o or o:FindFirstChildWhichIsA("GuiButton", true) or o
-    if firesignal and btn:IsA("GuiButton") then
-        pcall(function() firesignal(btn.MouseButton1Click) end)
-        pcall(function() firesignal(btn.Activated) end)
-    end
     local i = GS:GetGuiInset()
-    clk(btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 + i.X + (offX or 0), btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 + i.Y)
+    clk(o.AbsolutePosition.X + o.AbsoluteSize.X / 2 + i.X, o.AbsolutePosition.Y + o.AbsoluteSize.Y / 2 + i.Y)
 end
+
 local lastEquipT = 0
 local function equip()
     local c = plr.Character
@@ -230,7 +225,6 @@ local function equip()
         end
     end
 end
-
 local function offOtherFarms(act)
     for id, k in pairs({boss = "FarmBoss", boss2 = "FarmBoss2", robot = "FarmRobot", money = "FarmMoney"}) do
         if id ~= act and getgenv()[k] and tgl[id] then
@@ -308,6 +302,7 @@ afkC = plr.Idled:Connect(function()
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
+
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
@@ -323,16 +318,13 @@ end
 
 local function isValidTarget(o, mode)
     if not isEnemyAlive(o) then return false end
-    local nm = (tostring(o:GetAttribute("NAME") or "") .. " " .. tostring(o:GetAttribute("EnemyType") or "") .. " " .. o.Name):lower()
-    if mode == "money" then
-        return o:GetAttribute("IsBoss") ~= true and (nm:find("pig", 1, true) ~= nil or nm:find("golem", 1, true) ~= nil)
-    end
-    if mode == "robot" then return nm:find("robot osh", 1, true) ~= nil end
+    local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
+    if mode == "money" then return nm == "pig" or nm == "golem" end
+    if mode == "robot" then return nm == "robot osh" end
     if o:GetAttribute("IsBoss") ~= true then return false end
     if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
 end
-
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Enemies")
