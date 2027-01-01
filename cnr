@@ -326,10 +326,10 @@ local function isEnemyAlive(o)
     return true
 end
 
-local skipMobs = {}
+local deadMobs = {}
 local function isValidTarget(o, mode)
     if not isEnemyAlive(o) then return false end
-    if skipMobs[o] and tick() < skipMobs[o] then return false end
+    if deadMobs[o] and tick() < deadMobs[o] then return false end
     local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
     if mode == "money" then return nm == "pig" or nm == "golem" end
     if mode == "robot" then return nm == "robot osh" end
@@ -440,14 +440,19 @@ task.spawn(function()
             continue
         end
         if mode == "money" then
-            local mobStartT = tick()
+            local mobT, startHp = tick(), o:GetAttribute("CurrentHP")
             while select(1, getActiveMode()) == "money" and gui.Parent and alive(rt) and isEnemyAlive(o) do
-                if tick() - mobStartT > 4 then
-                    skipMobs[o] = tick() + 15
-                    break
-                end
                 local p = getPos(o)
                 if not p then break end
+                local vm = o:FindFirstChild("VisualModel")
+                if tick() - mobT > 0.6 and (not vm or #vm:GetChildren() == 0) then
+                    deadMobs[o] = tick() + 20
+                    break
+                end
+                if tick() - mobT > 2.5 then
+                    deadMobs[o] = tick() + 20
+                    break
+                end
                 if actLbl then actLbl.Text = "Money Farm [" .. tostring(o:GetAttribute("NAME") or o.Name) .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
                 equip()
                 rt.AssemblyLinearVelocity = Vector3.zero
@@ -457,6 +462,10 @@ task.spawn(function()
                 if tl then pcall(function() tl:Activate() end) end
                 clk()
                 stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.35, "money")
+                local nhp = o:GetAttribute("CurrentHP")
+                if nhp and startHp and nhp < startHp then
+                    mobT, startHp = tick(), nhp
+                end
             end
             continue
         end
