@@ -6,7 +6,7 @@ local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
 if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
 
-local allKeys = {"FarmBoss", "FarmBoss2", "FarmRobot", "BossESP", "FPSBoost", "AntiAFK"}
+local allKeys = {"FarmBoss", "FarmBoss2", "FarmRobot", "FarmMoney", "BossESP", "FPSBoost", "AntiAFK"}
 for _, k in ipairs(allKeys) do getgenv()[k] = false end
 getgenv().AutoRejoin = true
 local lVimT, lVimP = 0, Vector2.new(-9999, -9999)
@@ -75,7 +75,6 @@ UIS.InputChanged:Connect(function(i)
         main.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y)
     end
 end)
-
 mk("TextLabel", hdr, {Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Text = "SnowballGaming's tools", TextColor3 = Color3.fromRGB(240, 242, 248), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Active = false})
 local minB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -60, 0, 6), BackgroundColor3 = Color3.fromRGB(38, 41, 52), Active = false})
 mk("UICorner", minB, {CornerRadius = UDim.new(0, 7)})
@@ -124,7 +123,6 @@ onTap(minB, function()
     main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 210)
     minT.Text = min and "+" or "—"
 end)
-
 local function clrEsp()
     local fld = workspace:FindFirstChild("Enemies")
     if not fld then return end
@@ -206,7 +204,6 @@ local function clkGui(o, offX)
     local i = GS:GetGuiInset()
     clk(btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 + i.X + (offX or 0), btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 + i.Y)
 end
-
 local lastEquipT = 0
 local function equip()
     local c = plr.Character
@@ -233,7 +230,7 @@ local function equip()
 end
 
 local function offOtherFarms(act)
-    for id, k in pairs({boss = "FarmBoss", boss2 = "FarmBoss2", robot = "FarmRobot"}) do
+    for id, k in pairs({boss = "FarmBoss", boss2 = "FarmBoss2", robot = "FarmRobot", money = "FarmMoney"}) do
         if id ~= act and getgenv()[k] and tgl[id] then
             getgenv()[k] = false
             tgl[id](false, true)
@@ -268,6 +265,16 @@ addTgl(pFarm, "robot", "Robot OSH Farm", function(v)
         equip()
     elseif tglLbl.robot then
         tglLbl.robot.Text = "Robot OSH Farm"
+    end
+end)
+
+addTgl(pFarm, "money", "Money Farm", function(v)
+    getgenv().FarmMoney = v
+    if v then
+        offOtherFarms("money")
+        equip()
+    elseif tglLbl.money then
+        tglLbl.money.Text = "Money Farm"
     end
 end)
 
@@ -318,6 +325,9 @@ end
 local function isValidTarget(o, mode)
     if not isEnemyAlive(o) then return false end
     local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
+    if mode == "money" then
+        return nm == "pig" or nm == "golem"
+    end
     if mode == "robot" then
         return nm == "robot osh"
     end
@@ -325,7 +335,6 @@ local function isValidTarget(o, mode)
     if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
 end
-
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Enemies")
@@ -373,7 +382,8 @@ local function getNearTarget(pos, mode)
             end
         end
     end
-    return nO, cnt .. (mode == "robot" and " Robots" or " Bosses")
+    local tag = mode == "money" and " Mobs" or (mode == "robot" and " Robots" or " Bosses")
+    return nO, cnt .. tag
 end
 
 local function alive(rt)
@@ -387,6 +397,7 @@ local function getActiveMode()
     if getgenv().FarmBoss then return "boss", "Boss Farm", tglLbl.boss end
     if getgenv().FarmBoss2 then return "boss2", "2nd boss farm", tglLbl.boss2 end
     if getgenv().FarmRobot then return "robot", "Robot OSH Farm", tglLbl.robot end
+    if getgenv().FarmMoney then return "money", "Money Farm", tglLbl.money end
     return nil
 end
 
@@ -487,6 +498,23 @@ task.spawn(function()
             if actLbl then actLbl.Text = baseTxt .. " [" .. info .. "]" end
             continue
         end
+        if mode == "money" then
+            while select(1, getActiveMode()) == "money" and gui.Parent and alive(rt) and isEnemyAlive(o) do
+                local p = getPos(o)
+                if not p then break end
+                local mName = tostring(o:GetAttribute("NAME") or o.Name)
+                if actLbl then actLbl.Text = "Money Farm [" .. mName .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
+                equip()
+                rt.AssemblyLinearVelocity = Vector3.zero
+                rt.CFrame = CFrame.new(p + Vector3.new(0, hoverY, 0))
+                cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p)
+                local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
+                if tl then pcall(function() tl:Activate() end) end
+                clk()
+                stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.35, "money")
+            end
+            continue
+        end
         if mode == "boss" then
             if actLbl then actLbl.Text = baseTxt .. " [Base -> Portal]" end
             useBaseAndPortal(rt)
@@ -528,15 +556,14 @@ task.spawn(function()
             if chp ~= lastHp then
                 lastHp, stallT = chp, tick()
             elseif tick() - stallT >= 5 then
-                startHp = chp
-                break
-            end
-            if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]" end
-            stickOffset(rt, o, safeSide, 0.35, mode)
-        end
-        if not isEnemyAlive(o) then
-            engagedNames[tKey] = nil
-        end
-    end
+startHp = chp
+break
+end
+if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]" end
+stickOffset(rt, o, safeSide, 0.35, mode)
+end
+if not isEnemyAlive(o) then
+engagedNames[tKey] = nil
+end
+end
 end)
-
