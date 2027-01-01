@@ -1,22 +1,41 @@
 local SCRIPT_URL = "moyassilkatut"
 local CFG_FILE = "SnowballGamingTools_Reborn.json"
 
-local CG, VU, VIM, GS, UIS, TS, HS = game:GetService("CoreGui"), game:GetService("VirtualUser"), game:GetService("VirtualInputManager"), game:GetService("GuiService"), game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService")
-local plr, cam = game.Players.LocalPlayer, workspace.CurrentCamera
+local CG = game:GetService("CoreGui")
+local VU = game:GetService("VirtualUser")
+local VIM = game:GetService("VirtualInputManager")
+local GS = game:GetService("GuiService")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local HS = game:GetService("HttpService")
+
+local plr = game.Players.LocalPlayer
+local cam = workspace.CurrentCamera
 local gPar = (gethui and gethui()) or CG
-if gPar:FindFirstChild("SnowballGamingTools") then gPar.SnowballGamingTools:Destroy() end
-if gPar:FindFirstChild("SBG_MoneyTest") then gPar.SBG_MoneyTest:Destroy() end
+
+if gPar:FindFirstChild("SnowballGamingTools") then
+    gPar.SnowballGamingTools:Destroy()
+end
+if gPar:FindFirstChild("SBG_MoneyTest") then
+    gPar.SBG_MoneyTest:Destroy()
+end
 
 local allKeys = {"FarmBoss", "FarmBoss2", "FarmRobot", "FarmMoney", "BossESP", "FPSBoost", "AntiAFK"}
-for _, k in ipairs(allKeys) do getgenv()[k] = false end
+for _, k in ipairs(allKeys) do
+    getgenv()[k] = false
+end
 getgenv().AutoRejoin = true
-local lVimT, lVimP = 0, Vector2.new(-9999, -9999)
+
+local lVimT = 0
+local lVimP = Vector2.new(-9999, -9999)
 
 local function saveCfg()
     if not writefile then return end
     pcall(function()
         local data = {flags = {}}
-        for _, k in ipairs(allKeys) do data.flags[k] = getgenv()[k] == true end
+        for _, k in ipairs(allKeys) do
+            data.flags[k] = getgenv()[k] == true
+        end
         writefile(CFG_FILE, HS:JSONEncode(data))
     end)
 end
@@ -25,19 +44,24 @@ local savedFlags = {}
 pcall(function()
     if readfile and isfile and isfile(CFG_FILE) then
         local data = HS:JSONDecode(readfile(CFG_FILE))
-        if data and data.flags then savedFlags = data.flags end
+        if data and data.flags then
+            savedFlags = data.flags
+        end
     end
 end)
 
 local function mk(c, p, pr)
     local o = Instance.new(c, p)
-    for k, v in pairs(pr) do o[k] = v end
+    for k, v in pairs(pr) do
+        o[k] = v
+    end
     return o
 end
 
 local function fakeTap(i)
     if (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) and tick() - lVimT < 0.5 then
-        local p, ins = Vector2.new(i.Position.X, i.Position.Y), GS:GetGuiInset()
+        local p = Vector2.new(i.Position.X, i.Position.Y)
+        local ins = GS:GetGuiInset()
         if (p - lVimP).Magnitude < 75 or (p + ins - lVimP).Magnitude < 75 or (p - ins - lVimP).Magnitude < 75 then
             return true
         end
@@ -56,7 +80,9 @@ local function onTap(f, cb)
         if i == actI and stP then
             local d = (i.Position - stP).Magnitude
             stP, actI = nil, nil
-            if d < 12 and not fakeTap(i) then cb() end
+            if d < 12 and not fakeTap(i) then
+                cb()
+            end
         end
     end)
 end
@@ -73,10 +99,18 @@ local drg, dIn, dSt, sPos
 hdr.InputBegan:Connect(function(i)
     if not fakeTap(i) and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then
         drg, dSt, sPos = true, i.Position, main.Position
-        i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then drg = false end end)
+        i.Changed:Connect(function()
+            if i.UserInputState == Enum.UserInputState.End then
+                drg = false
+            end
+        end)
     end
 end)
-hdr.InputChanged:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then dIn = i end end)
+hdr.InputChanged:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
+        dIn = i
+    end
+end)
 UIS.InputChanged:Connect(function(i)
     if i == dIn and drg then
         local d = i.Position - dSt
@@ -91,21 +125,25 @@ local minT = mk("TextLabel", minB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTran
 local clsB = mk("Frame", hdr, {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -30, 0, 6), BackgroundColor3 = Color3.fromRGB(185, 55, 50), Active = false})
 mk("UICorner", clsB, {CornerRadius = UDim.new(0, 7)})
 mk("TextLabel", clsB, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "X", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 12, Active = false})
-
 local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 38), BackgroundTransparency = 1, Active = false})
 local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
 mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center})
 local cHold = mk("Frame", body, {Size = UDim2.new(1, -16, 1, -48), Position = UDim2.new(0, 8, 0, 44), BackgroundTransparency = 1, Active = false})
+
 local tabs, tBtns, tLbls, actT = {}, {}, {}, nil
 local function swTab(n)
     actT = n
     for k, pg in pairs(tabs) do
         pg.Visible = (k == n)
-        local b, l, s = tBtns[k], tLbls[k], tBtns[k]:FindFirstChildOfClass("UIStroke")
+        local b = tBtns[k]
+        local l = tLbls[k]
+        local s = b:FindFirstChildOfClass("UIStroke")
         local a = (k == n)
         b.BackgroundColor3 = a and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(30, 33, 42)
         l.TextColor3 = a and Color3.fromRGB(20, 21, 26) or Color3.fromRGB(180, 185, 200)
-        if s then s.Transparency = a and 1 or 0.3 end
+        if s then
+            s.Transparency = a and 1 or 0.3
+        end
     end
 end
 
@@ -116,27 +154,35 @@ local function mkTab(n, w)
     local l = mk("TextLabel", b, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = n, TextColor3 = Color3.fromRGB(180, 185, 200), Font = Enum.Font.GothamBold, TextSize = 11, Active = false})
     local pg = mk("ScrollingFrame", cHold, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(70, 75, 90), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false, Active = false})
     mk("UIListLayout", pg, {Padding = UDim.new(0, 6)})
-    tabs[n], tBtns[n], tLbls[n] = pg, b, l
-    onTap(b, function() swTab(n) end)
+    tabs[n] = pg
+    tBtns[n] = b
+    tLbls[n] = l
+    onTap(b, function()
+        swTab(n)
+    end)
     return pg
 end
 
-local pFarm, pMisc = mkTab("Farms", 76), mkTab("Misc", 76)
+local pFarm = mkTab("Farms", 76)
+local pMisc = mkTab("Misc", 76)
 swTab("Farms")
 
-local min, afkC, errC = false, nil, nil
+local min = false
+local afkC = nil
+local errC = nil
 onTap(minB, function()
     min = not min
     body.Visible = not min
     main.Size = min and UDim2.new(0, 320, 0, 38) or UDim2.new(0, 320, 0, 210)
     minT.Text = min and "+" or "—"
 end)
-
 local function clrEsp()
     local fld = workspace:FindFirstChild("Enemies")
     if not fld then return end
     for _, v in ipairs(fld:GetDescendants()) do
-        if v.Name == "SBG_ESP" or v.Name == "SBG_Tag" then v:Destroy() end
+        if v.Name == "SBG_ESP" or v.Name == "SBG_Tag" then
+            v:Destroy()
+        end
     end
 end
 
@@ -147,19 +193,28 @@ local function doRejoin()
         pcall(qot, 'repeat task.wait() until game:IsLoaded() loadstring(game:HttpGet("' .. SCRIPT_URL .. '?v=' .. tostring(tick()) .. '"))()')
     end
     task.wait(1)
-    pcall(function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, plr) end)
+    pcall(function()
+        game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
+    end)
 end
 
 onTap(clsB, function()
-    for _, k in ipairs(allKeys) do getgenv()[k] = false end
+    for _, k in ipairs(allKeys) do
+        getgenv()[k] = false
+    end
     getgenv().AutoRejoin = false
     clrEsp()
-    if afkC then afkC:Disconnect() end
-    if errC then errC:Disconnect() end
+    if afkC then
+        afkC:Disconnect()
+    end
+    if errC then
+        errC:Disconnect()
+    end
     gui:Destroy()
 end)
 
-local tgl, tglLbl = {}, {}
+local tgl = {}
+local tglLbl = {}
 local function addTgl(pg, id, txt, cb)
     local st = false
     local r = mk("Frame", pg, {Size = UDim2.new(1, -4, 0, 38), BackgroundColor3 = Color3.fromRGB(28, 30, 38), BorderSizePixel = 0, Active = false})
@@ -176,17 +231,23 @@ local function addTgl(pg, id, txt, cb)
         TS:Create(pl, TweenInfo.new(0.18), {BackgroundColor3 = st and Color3.fromRGB(36, 130, 210) or Color3.fromRGB(45, 49, 62)}):Play()
         TS:Create(kn, TweenInfo.new(0.18), {Position = st and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7), BackgroundColor3 = st and Color3.new(1, 1, 1) or Color3.fromRGB(160, 166, 182)}):Play()
         cb(st)
-        if not skipSave then saveCfg() end
+        if not skipSave then
+            saveCfg()
+        end
     end
     tgl[id] = set
-    onTap(r, function() set(not st, false) end)
+    onTap(r, function()
+        set(not st, false)
+    end)
 end
 local function clk(x, y)
     if not x then
         local c = cam.ViewportSize / 2
-        x, y = c.X, c.Y
+        x = c.X
+        y = c.Y
     end
-    lVimT, lVimP = tick(), Vector2.new(x, y)
+    lVimT = tick()
+    lVimP = Vector2.new(x, y)
     pcall(function()
         VIM:SendMouseMoveEvent(x, y, game)
         VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
@@ -200,10 +261,18 @@ end
 local lastEquipT = 0
 local function equip()
     local c = plr.Character
-    if not c or c:FindFirstChildOfClass("Tool") or c:FindFirstChild("Stick") or c:FindFirstChild("Weapon") then return end
-    local t, h = plr.Backpack:FindFirstChildOfClass("Tool"), c:FindFirstChildOfClass("Humanoid")
-    if t and h then h:EquipTool(t) return end
-    if tick() - lastEquipT < 1.5 then return end
+    if not c or c:FindFirstChildOfClass("Tool") or c:FindFirstChild("Stick") or c:FindFirstChild("Weapon") then
+        return
+    end
+    local t = plr.Backpack:FindFirstChildOfClass("Tool")
+    local h = c:FindFirstChildOfClass("Humanoid")
+    if t and h then
+        h:EquipTool(t)
+        return
+    end
+    if tick() - lastEquipT < 1.5 then
+        return
+    end
     lastEquipT = tick()
     pcall(function()
         VIM:SendKeyEvent(true, Enum.KeyCode.One, false, game)
@@ -223,58 +292,101 @@ end
 
 addTgl(pFarm, "boss", "Boss Farm", function(v)
     getgenv().FarmBoss = v
-    if v then offOtherFarms("boss") equip() elseif tglLbl.boss then tglLbl.boss.Text = "Boss Farm" end
+    if v then
+        offOtherFarms("boss")
+        equip()
+    elseif tglLbl.boss then
+        tglLbl.boss.Text = "Boss Farm"
+    end
 end)
 
 addTgl(pFarm, "boss2", "2nd boss farm", function(v)
     getgenv().FarmBoss2 = v
-    if v then offOtherFarms("boss2") equip() elseif tglLbl.boss2 then tglLbl.boss2.Text = "2nd boss farm" end
+    if v then
+        offOtherFarms("boss2")
+        equip()
+    elseif tglLbl.boss2 then
+        tglLbl.boss2.Text = "2nd boss farm"
+    end
 end)
 
 addTgl(pFarm, "robot", "Robot OSH Farm", function(v)
     getgenv().FarmRobot = v
-    if v then offOtherFarms("robot") equip() elseif tglLbl.robot then tglLbl.robot.Text = "Robot OSH Farm" end
+    if v then
+        offOtherFarms("robot")
+        equip()
+    elseif tglLbl.robot then
+        tglLbl.robot.Text = "Robot OSH Farm"
+    end
 end)
 
 addTgl(pFarm, "money", "Money Farm", function(v)
     getgenv().FarmMoney = v
-    if v then offOtherFarms("money") equip() elseif tglLbl.money then tglLbl.money.Text = "Money Farm" end
+    if v then
+        offOtherFarms("money")
+        equip()
+    elseif tglLbl.money then
+        tglLbl.money.Text = "Money Farm"
+    end
 end)
-
 addTgl(pMisc, "esp", "Boss ESP", function(v)
     getgenv().BossESP = v
-    if not v then clrEsp() end
+    if not v then
+        clrEsp()
+    end
 end)
 
 addTgl(pMisc, "fps", "FPS Boost", function(v)
     getgenv().FPSBoost = v
     for _, d in ipairs(workspace:GetDescendants()) do
-        if d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") then d.Enabled = not v end
+        if d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") then
+            d.Enabled = not v
+        end
     end
 end)
 
-addTgl(pMisc, "antiafk", "Anti-AFK", function(v) getgenv().AntiAFK = v end)
+addTgl(pMisc, "antiafk", "Anti-AFK", function(v)
+    getgenv().AntiAFK = v
+end)
 
 for k, id in pairs({BossESP = "esp", FPSBoost = "fps", AntiAFK = "antiafk"}) do
-    if savedFlags[k] and tgl[id] then tgl[id](true, true) end
+    if savedFlags[k] and tgl[id] then
+        tgl[id](true, true)
+    end
 end
 
 afkC = plr.Idled:Connect(function()
-    if getgenv().AntiAFK then VU:CaptureController() VU:ClickButton2(Vector2.new()) end
+    if getgenv().AntiAFK then
+        VU:CaptureController()
+        VU:ClickButton2(Vector2.new())
+    end
 end)
 
-errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
+errC = GS.ErrorMessageChanged:Connect(function()
+    if getgenv().AutoRejoin then
+        doRejoin()
+    end
+end)
 
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local hb = o:FindFirstChild("HITBOX")
-    if hb and hb:IsA("BasePart") then return hb.Position end
+    if hb and hb:IsA("BasePart") then
+        return hb.Position
+    end
     local vm = o:FindFirstChild("VisualModel")
     local t = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
-    if t then return t.Position end
+    if t then
+        return t.Position
+    end
     local bp = o:FindFirstChildWhichIsA("BasePart", true)
-    if bp then return bp.Position end
-    return (o:IsA("Model") or o:IsA("BasePart")) and o:GetPivot().Position or nil
+    if bp then
+        return bp.Position
+    end
+    if o:IsA("Model") or o:IsA("BasePart") then
+        return o:GetPivot().Position
+    end
+    return nil
 end
 
 local function isEnemyAlive(o)
@@ -285,31 +397,46 @@ end
 local function isValidTarget(o, mode)
     if not isEnemyAlive(o) then return false end
     local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
-    if mode == "money" then return nm == "pig" or nm == "golem" end
-    if mode == "robot" then return nm == "robot osh" end
-    if o:GetAttribute("IsBoss") ~= true then return false end
-    if mode == "boss2" and nm:find("world eater", 1, true) then return false end
+    if mode == "money" then
+        return nm == "pig" or nm == "golem"
+    end
+    if mode == "robot" then
+        return nm == "robot osh"
+    end
+    if o:GetAttribute("IsBoss") ~= true then
+        return false
+    end
+    if mode == "boss2" and nm:find("world eater", 1, true) then
+        return false
+    end
     return true
 end
+
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Enemies")
         if not getgenv().BossESP or not fld then continue end
         local rt = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
         for _, o in ipairs(fld:GetChildren()) do
-            local hl, tg = o:FindFirstChild("SBG_ESP"), o:FindFirstChild("SBG_Tag")
+            local hl = o:FindFirstChild("SBG_ESP")
+            local tg = o:FindFirstChild("SBG_Tag")
             if o:GetAttribute("IsBoss") == true and isEnemyAlive(o) then
                 local pt = o:FindFirstChild("HITBOX") or o:FindFirstChildWhichIsA("BasePart", true)
                 if pt then
                     local dist = rt and math.floor((pt.Position - rt.Position).Magnitude) or 0
-                    local bName, hp = tostring(o:GetAttribute("NAME") or o.Name), tostring(o:GetAttribute("CurrentHP") or "")
-                    if not hl then hl = mk("Highlight", o, {Name = "SBG_ESP", DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, FillTransparency = 0.65, OutlineTransparency = 0, FillColor = Color3.fromRGB(255, 65, 85), OutlineColor = Color3.fromRGB(255, 65, 85)}) end
+                    local bName = tostring(o:GetAttribute("NAME") or o.Name)
+                    local hp = tostring(o:GetAttribute("CurrentHP") or "")
+                    if not hl then
+                        hl = mk("Highlight", o, {Name = "SBG_ESP", DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, FillTransparency = 0.65, OutlineTransparency = 0, FillColor = Color3.fromRGB(255, 65, 85), OutlineColor = Color3.fromRGB(255, 65, 85)})
+                    end
                     if not tg then
                         tg = mk("BillboardGui", o, {Name = "SBG_Tag", Adornee = pt, Size = UDim2.new(0, 170, 0, 30), StudsOffset = Vector3.new(0, 4.5, 0), AlwaysOnTop = true})
                         mk("TextLabel", tg, {Name = "Lbl", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Color3.fromRGB(255, 95, 110), TextStrokeTransparency = 0.3})
                     end
                     local l = tg:FindFirstChild("Lbl")
-                    if l then l.Text = bName .. " (" .. hp .. " HP) [" .. dist .. "m]" end
+                    if l then
+                        l.Text = bName .. " (" .. hp .. " HP) [" .. dist .. "m]"
+                    end
                 end
             else
                 if hl then hl:Destroy() end
@@ -318,19 +445,22 @@ task.spawn(function()
         end
     end
 end)
-
 local function getNearTarget(pos, mode)
     local fld = workspace:FindFirstChild("Enemies")
     if not fld then return nil, "No Enemies" end
     local nO, mD, cnt = nil, math.huge, 0
     for _, o in ipairs(fld:GetChildren()) do
         if isValidTarget(o, mode) then
-            cnt += 1
+            cnt = cnt + 1
             local p = getPos(o)
-            if p and (p - pos).Magnitude < mD then mD, nO = (p - pos).Magnitude, o end
+            if p and (p - pos).Magnitude < mD then
+                mD = (p - pos).Magnitude
+                nO = o
+            end
         end
     end
-    return nO, cnt .. (mode == "money" and " Mobs" or (mode == "robot" and " Robots" or " Bosses"))
+    local tag = mode == "money" and " Mobs" or (mode == "robot" and " Robots" or " Bosses")
+    return nO, cnt .. tag
 end
 
 local function alive(rt)
@@ -355,7 +485,7 @@ local function stickOffset(rt, o, off, dur, mode)
         rt.AssemblyLinearVelocity = Vector3.zero
         rt.CFrame = CFrame.new(p + off)
         task.wait(0.03)
-        el += 0.03
+        el = el + 0.03
     end
 end
 
@@ -365,15 +495,19 @@ local function soldierNear(bPos)
     local tot, nr = 0, 0
     for _, s in ipairs(sFld:GetChildren()) do
         if s:GetAttribute("Owner") == plr.Name and (s:GetAttribute("HP") == nil or s:GetAttribute("HP") > 0) then
-            tot += 1
+            tot = tot + 1
             local sp = getPos(s)
-            if sp and (sp - bPos).Magnitude <= 25 then nr += 1 end
+            if sp and (sp - bPos).Magnitude <= 25 then
+                nr = nr + 1
+            end
         end
     end
     return (nr >= 1), nr, tot
 end
 
-local engagedNames, hoverY, safeSide = {}, 6.5, Vector3.new(35, 10, 0)
+local engagedNames = {}
+local hoverY = 6.5
+local safeSide = Vector3.new(35, 10, 0)
 
 task.spawn(function()
     while gui.Parent and task.wait(0.1) do
@@ -389,14 +523,18 @@ task.spawn(function()
         local o, info = getNearTarget(rt.Position, mode)
         if not o then
             engagedNames = {}
-            if actLbl then actLbl.Text = baseTxt .. " [" .. info .. "]" end
+            if actLbl then
+                actLbl.Text = baseTxt .. " [" .. info .. "]"
+            end
             continue
         end
         if mode == "money" then
             local hb = o:FindFirstChild("HITBOX") or o:FindFirstChildWhichIsA("BasePart", true)
             local p = getPos(o)
             if p then
-                if actLbl then actLbl.Text = "Money Farm [" .. tostring(o.Name) .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
+                if actLbl then
+                    actLbl.Text = "Money Farm [" .. tostring(o.Name) .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]"
+                end
                 rt.AssemblyLinearVelocity = Vector3.zero
                 rt.CFrame = CFrame.new(p + Vector3.new(0, 2, 0))
                 local tl = c:FindFirstChildOfClass("Tool")
@@ -404,51 +542,69 @@ task.spawn(function()
                     pcall(function() tl:Activate() end)
                     local hnd = tl:FindFirstChild("Handle")
                     if firetouchinterest and hb and hnd then
-                        pcall(function() firetouchinterest(hnd, hb, 0) firetouchinterest(hnd, hb, 1) end)
+                        pcall(function()
+                            firetouchinterest(hnd, hb, 0)
+                            firetouchinterest(hnd, hb, 1)
+                        end)
                     end
                 end
                 clk()
             end
             continue
         end
-        local tKey, startHp = tostring(o:GetAttribute("NAME") or o.Name), o:GetAttribute("CurrentHP")
+        local tKey = tostring(o:GetAttribute("NAME") or o.Name)
+        local startHp = o:GetAttribute("CurrentHP")
         if not engagedNames[tKey] then
             while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
                 local p = getPos(o)
                 if not p then break end
                 local rdy, nr, tot = soldierNear(p)
-                if actLbl then actLbl.Text = baseTxt .. " [Wait " .. nr .. "/" .. tot .. "]" end
+                if actLbl then
+                    actLbl.Text = baseTxt .. " [Wait " .. nr .. "/" .. tot .. "]"
+                end
                 if rdy then break end
                 stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.2, mode)
             end
         end
         while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
-            local chp, p = o:GetAttribute("CurrentHP"), getPos(o)
+            local chp = o:GetAttribute("CurrentHP")
+            local p = getPos(o)
             if not p or (chp and startHp and chp < startHp) then break end
-            if actLbl then actLbl.Text = baseTxt .. " [Aggro: " .. tostring(chp) .. "]" end
+            if actLbl then
+                actLbl.Text = baseTxt .. " [Aggro: " .. tostring(chp) .. "]"
+            end
             equip()
             rt.AssemblyLinearVelocity = Vector3.zero
             rt.CFrame = CFrame.new(p + Vector3.new(0, hoverY, 0))
             cam.CFrame = CFrame.lookAt(rt.Position + Vector3.new(0, 8, 0), p)
             local tl = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
-            if tl then pcall(function() tl:Activate() end) end
+            if tl then
+                pcall(function() tl:Activate() end)
+            end
             clk()
             stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.95, mode)
         end
         engagedNames[tKey] = true
-        local lastHp, stallT = o:GetAttribute("CurrentHP"), tick()
+        local lastHp = o:GetAttribute("CurrentHP")
+        local stallT = tick()
         while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
-            local p, chp = getPos(o), o:GetAttribute("CurrentHP")
+            local p = getPos(o)
+            local chp = o:GetAttribute("CurrentHP")
             if not p then break end
             if chp ~= lastHp then
-                lastHp, stallT = chp, tick()
+                lastHp = chp
+                stallT = tick()
             elseif tick() - stallT >= 5 then
                 startHp = chp
                 break
             end
-            if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]" end
+            if actLbl then
+                actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]"
+            end
             stickOffset(rt, o, safeSide, 0.35, mode)
         end
-        if not isEnemyAlive(o) then engagedNames[tKey] = nil end
+        if not isEnemyAlive(o) then
+            engagedNames[tKey] = nil
+        end
     end
 end)
