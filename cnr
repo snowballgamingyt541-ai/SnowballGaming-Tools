@@ -425,7 +425,10 @@ local engagedNames, hoverY, safeSide = {}, 6.5, Vector3.new(35, 10, 0)
 task.spawn(function()
     while gui.Parent and task.wait(0.15) do
         local mode, baseTxt, actLbl = getActiveMode()
-        if not mode then engagedNames = {} continue end
+        if not mode then
+            engagedNames = {}
+            continue
+        end
         local c = plr.Character
         local rt = c and c:FindFirstChild("HumanoidRootPart")
         if not alive(rt) then continue end
@@ -486,7 +489,12 @@ task.spawn(function()
         while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
             local p, chp = getPos(o), o:GetAttribute("CurrentHP")
             if not p then break end
-            if chp ~= lastHp then lastHp, stallT = chp, tick() elseif tick() - stallT >= 5 then startHp = chp break end
+            if chp ~= lastHp then
+                lastHp, stallT = chp, tick()
+            elseif tick() - stallT >= 5 then
+                startHp = chp
+                break
+            end
             if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]" end
             stickOffset(rt, o, safeSide, 0.35, mode)
         end
