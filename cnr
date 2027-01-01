@@ -45,9 +45,17 @@ local function fakeTap(i)
 end
 
 local function onTap(f, cb)
+    local stP, actI = nil, nil
     f.InputBegan:Connect(function(i)
         if not fakeTap(i) and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then
-            cb()
+            stP, actI = i.Position, i
+        end
+    end)
+    f.InputEnded:Connect(function(i)
+        if i == actI and stP then
+            local d = (i.Position - stP).Magnitude
+            stP, actI = nil, nil
+            if d < 12 and not fakeTap(i) then cb() end
         end
     end)
 end
@@ -179,8 +187,6 @@ local function clk(x, y)
         x, y = c.X, c.Y
     end
     lVimT, lVimP = tick(), Vector2.new(x, y)
-    local cp = actT and tabs[actT]
-    if cp then cp.ScrollingEnabled = false end
     pcall(function()
         VIM:SendMouseMoveEvent(x, y, game)
         VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
@@ -189,7 +195,6 @@ local function clk(x, y)
         VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
     lVimT = tick()
-    if cp then cp.ScrollingEnabled = true end
 end
 
 local function clkGui(o, offX)
@@ -198,8 +203,6 @@ local function clkGui(o, offX)
     if firesignal and btn:IsA("GuiButton") then
         pcall(function() firesignal(btn.MouseButton1Click) end)
         pcall(function() firesignal(btn.Activated) end)
-        pcall(function() firesignal(btn.MouseButton1Down) end)
-        pcall(function() firesignal(btn.MouseButton1Up) end)
     end
     local i = GS:GetGuiInset()
     clk(btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 + i.X + (offX or 0), btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 + i.Y)
@@ -207,8 +210,7 @@ end
 local lastEquipT = 0
 local function equip()
     local c = plr.Character
-    if not c then return end
-    if c:FindFirstChildOfClass("Tool") or c:FindFirstChild("Stick") or c:FindFirstChild("Weapon") then return end
+    if not c or c:FindFirstChildOfClass("Tool") or c:FindFirstChild("Stick") or c:FindFirstChild("Weapon") then return end
     local t, h = plr.Backpack:FindFirstChildOfClass("Tool"), c:FindFirstChildOfClass("Humanoid")
     if t and h then
         h:EquipTool(t)
@@ -306,41 +308,34 @@ afkC = plr.Idled:Connect(function()
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
-
 local function getPos(o)
     if not o or not o.Parent then return nil end
     local vm = o:FindFirstChild("VisualModel")
     local t = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
     if t then return t.Position end
-    if o:IsA("Model") then return o:GetPivot().Position end
-    return nil
+    return o:IsA("Model") and o:GetPivot().Position or nil
 end
 
 local function isEnemyAlive(o)
-    if not o or not o.Parent then return false end
-    local hp = o:GetAttribute("CurrentHP")
+    local hp = o and o.Parent and o:GetAttribute("CurrentHP")
     return hp ~= nil and hp > 0
 end
 
 local function isValidTarget(o, mode)
     if not isEnemyAlive(o) then return false end
     local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
-    if mode == "money" then
-        return nm == "pig" or nm == "golem"
-    end
-    if mode == "robot" then
-        return nm == "robot osh"
-    end
+    if mode == "money" then return nm == "pig" or nm == "golem" end
+    if mode == "robot" then return nm == "robot osh" end
     if o:GetAttribute("IsBoss") ~= true then return false end
     if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
 end
+
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Enemies")
         if not getgenv().BossESP or not fld then continue end
-        local c = plr.Character
-        local rt = c and c:FindFirstChild("HumanoidRootPart")
+        local rt = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
         for _, o in ipairs(fld:GetChildren()) do
             local hl, tg = o:FindFirstChild("SBG_ESP"), o:FindFirstChild("SBG_Tag")
             if o:GetAttribute("IsBoss") == true and isEnemyAlive(o) then
@@ -348,11 +343,8 @@ task.spawn(function()
                 local pt = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
                 if pt then
                     local dist = rt and math.floor((pt.Position - rt.Position).Magnitude) or 0
-                    local bName = tostring(o:GetAttribute("NAME") or o.Name)
-                    local hp = tostring(o:GetAttribute("CurrentHP") or "")
-                    if not hl then
-                        hl = mk("Highlight", o, {Name = "SBG_ESP", DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, FillTransparency = 0.65, OutlineTransparency = 0, FillColor = Color3.fromRGB(255, 65, 85), OutlineColor = Color3.fromRGB(255, 65, 85)})
-                    end
+                    local bName, hp = tostring(o:GetAttribute("NAME") or o.Name), tostring(o:GetAttribute("CurrentHP") or "")
+                    if not hl then hl = mk("Highlight", o, {Name = "SBG_ESP", DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, FillTransparency = 0.65, OutlineTransparency = 0, FillColor = Color3.fromRGB(255, 65, 85), OutlineColor = Color3.fromRGB(255, 65, 85)}) end
                     if not tg then
                         tg = mk("BillboardGui", o, {Name = "SBG_Tag", Adornee = pt, Size = UDim2.new(0, 170, 0, 30), StudsOffset = Vector3.new(0, 4.5, 0), AlwaysOnTop = true})
                         mk("TextLabel", tg, {Name = "Lbl", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Color3.fromRGB(255, 95, 110), TextStrokeTransparency = 0.3})
@@ -376,20 +368,15 @@ local function getNearTarget(pos, mode)
         if isValidTarget(o, mode) then
             cnt += 1
             local p = getPos(o)
-            if p then
-                local d = (p - pos).Magnitude
-                if d < mD then mD, nO = d, o end
-            end
+            if p and (p - pos).Magnitude < mD then mD, nO = (p - pos).Magnitude, o end
         end
     end
-    local tag = mode == "money" and " Mobs" or (mode == "robot" and " Robots" or " Bosses")
-    return nO, cnt .. tag
+    return nO, cnt .. (mode == "money" and " Mobs" or (mode == "robot" and " Robots" or " Bosses"))
 end
 
 local function alive(rt)
     local c = plr.Character
-    if not c or not rt or rt.Parent ~= c then return false end
-    local h = c:FindFirstChildOfClass("Humanoid")
+    local h = c and rt and rt.Parent == c and c:FindFirstChildOfClass("Humanoid")
     return h ~= nil and h.Health > 0
 end
 
@@ -418,79 +405,24 @@ local function soldierNear(bPos)
     if not sFld then return false, 0, 0 end
     local tot, nr = 0, 0
     for _, s in ipairs(sFld:GetChildren()) do
-        if s:GetAttribute("Owner") == plr.Name then
-            local hp = s:GetAttribute("HP")
-            if hp == nil or hp > 0 then
-                tot += 1
-                local sp = getPos(s)
-                if sp and (sp - bPos).Magnitude <= 25 then nr += 1 end
-            end
+        if s:GetAttribute("Owner") == plr.Name and (s:GetAttribute("HP") == nil or s:GetAttribute("HP") > 0) then
+            tot += 1
+            local sp = getPos(s)
+            if sp and (sp - bPos).Magnitude <= 25 then nr += 1 end
         end
     end
     return (nr >= 1), nr, tot
 end
 
-local function useBaseAndPortal(rt)
-    local mu = plr.PlayerGui:FindFirstChild("MainUI")
-    local ls = mu and mu:FindFirstChild("LeftSide")
-    local btns = ls and ls:FindFirstChild("Buttons")
-    local tpBtn = btns and btns:FindFirstChild("Teleport")
-    if tpBtn then clkGui(tpBtn, 65) end
-    local fr = mu and mu:FindFirstChild("Frames")
-    local tpFr = fr and fr:FindFirstChild("Teleport")
-    if tpFr then tpFr.Visible = true end
-    task.wait(0.25)
-    local top = tpFr and tpFr:FindFirstChild("Top")
-    local b2 = top and top:FindFirstChild("B2")
-    if b2 then clkGui(b2, 65) end
-    task.wait(1.1)
-    local misc = workspace:FindFirstChild("Misc")
-    local portal = misc and misc:FindFirstChild("Portal")
-    local pPos = portal and (portal:IsA("BasePart") and portal.Position or (portal:IsA("Model") and portal:GetPivot().Position))
-    if pPos and rt and rt.Parent then
-        rt.AssemblyLinearVelocity = Vector3.zero
-        rt.CFrame = CFrame.new(pPos)
-        task.wait(0.5)
-        local disabledPrompts = {}
-        for _, v in ipairs(workspace:GetDescendants()) do
-            if v:IsA("ProximityPrompt") and v.Enabled then
-                local par = v.Parent
-                local vp = par and (par:IsA("BasePart") and par.Position or (par:IsA("Model") and par:GetPivot().Position))
-                if not vp or (vp - pPos).Magnitude > 14 then
-                    v.Enabled = false
-                    table.insert(disabledPrompts, v)
-                elseif fireproximityprompt then
-                    pcall(fireproximityprompt, v)
-                end
-            end
-        end
-        pcall(function()
-            VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-            task.wait(0.05)
-            VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-        end)
-        task.wait(0.15)
-        for _, v in ipairs(disabledPrompts) do
-            if v and v.Parent then v.Enabled = true end
-        end
-        task.wait(0.75)
-    end
-end
-
-local engagedNames = {}
-local hoverY = 6.5
-local safeSide = Vector3.new(35, 10, 0)
+local engagedNames, hoverY, safeSide = {}, 6.5, Vector3.new(35, 10, 0)
 
 task.spawn(function()
     while gui.Parent and task.wait(0.15) do
         local mode, baseTxt, actLbl = getActiveMode()
-        if not mode then
-            engagedNames = {}
-            continue
-        end
+        if not mode then engagedNames = {} continue end
         local c = plr.Character
-        local rt, hm = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
-        if not (rt and hm and hm.Health > 0) then continue end
+        local rt = c and c:FindFirstChild("HumanoidRootPart")
+        if not alive(rt) then continue end
         equip()
         local o, info = getNearTarget(rt.Position, mode)
         if not o then
@@ -502,8 +434,7 @@ task.spawn(function()
             while select(1, getActiveMode()) == "money" and gui.Parent and alive(rt) and isEnemyAlive(o) do
                 local p = getPos(o)
                 if not p then break end
-                local mName = tostring(o:GetAttribute("NAME") or o.Name)
-                if actLbl then actLbl.Text = "Money Farm [" .. mName .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
+                if actLbl then actLbl.Text = "Money Farm [" .. tostring(o:GetAttribute("NAME") or o.Name) .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
                 equip()
                 rt.AssemblyLinearVelocity = Vector3.zero
                 rt.CFrame = CFrame.new(p + Vector3.new(0, hoverY, 0))
@@ -515,13 +446,7 @@ task.spawn(function()
             end
             continue
         end
-        if mode == "boss" then
-            if actLbl then actLbl.Text = baseTxt .. " [Base -> Portal]" end
-            useBaseAndPortal(rt)
-            if select(1, getActiveMode()) ~= mode or not alive(rt) or not isEnemyAlive(o) then continue end
-        end
-        local tKey = tostring(o:GetAttribute("NAME") or o.Name)
-        local startHp = o:GetAttribute("CurrentHP")
+        local tKey, startHp = tostring(o:GetAttribute("NAME") or o.Name), o:GetAttribute("CurrentHP")
         if not engagedNames[tKey] then
             while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
                 local p = getPos(o)
@@ -533,10 +458,8 @@ task.spawn(function()
             end
         end
         while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
-            local chp = o:GetAttribute("CurrentHP")
-            if chp and startHp and chp < startHp then break end
-            local p = getPos(o)
-            if not p then break end
+            local chp, p = o:GetAttribute("CurrentHP"), getPos(o)
+            if not p or (chp and startHp and chp < startHp) then break end
             if actLbl then actLbl.Text = baseTxt .. " [Aggro: " .. tostring(chp) .. "]" end
             equip()
             rt.AssemblyLinearVelocity = Vector3.zero
@@ -550,20 +473,12 @@ task.spawn(function()
         engagedNames[tKey] = true
         local lastHp, stallT = o:GetAttribute("CurrentHP"), tick()
         while select(1, getActiveMode()) == mode and gui.Parent and alive(rt) and isEnemyAlive(o) do
-            local p = getPos(o)
+            local p, chp = getPos(o), o:GetAttribute("CurrentHP")
             if not p then break end
-            local chp = o:GetAttribute("CurrentHP")
-            if chp ~= lastHp then
-                lastHp, stallT = chp, tick()
-            elseif tick() - stallT >= 5 then
-startHp = chp
-break
-end
-if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]" end
-stickOffset(rt, o, safeSide, 0.35, mode)
-end
-if not isEnemyAlive(o) then
-engagedNames[tKey] = nil
-end
-end
+            if chp ~= lastHp then lastHp, stallT = chp, tick() elseif tick() - stallT >= 5 then startHp = chp break end
+            if actLbl then actLbl.Text = baseTxt .. " [Safe HP: " .. tostring(chp) .. "]" end
+            stickOffset(rt, o, safeSide, 0.35, mode)
+        end
+        if not isEnemyAlive(o) then engagedNames[tKey] = nil end
+    end
 end)
