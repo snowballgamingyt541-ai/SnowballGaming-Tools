@@ -308,7 +308,13 @@ local function getPos(o)
     local vm = o:FindFirstChild("VisualModel")
     local t = vm and (vm:FindFirstChild("Torso") or vm.PrimaryPart or vm:FindFirstChildWhichIsA("BasePart", true))
     if t then return t.Position end
-    return o:IsA("Model") and o:GetPivot().Position or nil
+    local bp = o:FindFirstChildWhichIsA("BasePart", true)
+    if bp then return bp.Position end
+    local attrPos = o:GetAttribute("Position") or o:GetAttribute("SpawnPos") or o:GetAttribute("Pos")
+    if typeof(attrPos) == "Vector3" then return attrPos end
+    if typeof(attrPos) == "CFrame" then return attrPos.Position end
+    if o:IsA("Model") or o:IsA("BasePart") then return o:GetPivot().Position end
+    return nil
 end
 
 local function isEnemyAlive(o)
