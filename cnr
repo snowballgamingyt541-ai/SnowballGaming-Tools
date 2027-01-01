@@ -236,42 +236,22 @@ end
 
 addTgl(pFarm, "boss", "Boss Farm", function(v)
     getgenv().FarmBoss = v
-    if v then
-        offOtherFarms("boss")
-        equip()
-    elseif tglLbl.boss then
-        tglLbl.boss.Text = "Boss Farm"
-    end
+    if v then offOtherFarms("boss") equip() elseif tglLbl.boss then tglLbl.boss.Text = "Boss Farm" end
 end)
 
 addTgl(pFarm, "boss2", "2nd boss farm", function(v)
     getgenv().FarmBoss2 = v
-    if v then
-        offOtherFarms("boss2")
-        equip()
-    elseif tglLbl.boss2 then
-        tglLbl.boss2.Text = "2nd boss farm"
-    end
+    if v then offOtherFarms("boss2") equip() elseif tglLbl.boss2 then tglLbl.boss2.Text = "2nd boss farm" end
 end)
 
 addTgl(pFarm, "robot", "Robot OSH Farm", function(v)
     getgenv().FarmRobot = v
-    if v then
-        offOtherFarms("robot")
-        equip()
-    elseif tglLbl.robot then
-        tglLbl.robot.Text = "Robot OSH Farm"
-    end
+    if v then offOtherFarms("robot") equip() elseif tglLbl.robot then tglLbl.robot.Text = "Robot OSH Farm" end
 end)
 
 addTgl(pFarm, "money", "Money Farm", function(v)
     getgenv().FarmMoney = v
-    if v then
-        offOtherFarms("money")
-        equip()
-    elseif tglLbl.money then
-        tglLbl.money.Text = "Money Farm"
-    end
+    if v then offOtherFarms("money") equip() elseif tglLbl.money then tglLbl.money.Text = "Money Farm" end
 end)
 
 addTgl(pMisc, "esp", "Boss ESP", function(v)
@@ -295,10 +275,7 @@ for k, id in pairs({BossESP = "esp", FPSBoost = "fps", AntiAFK = "antiafk"}) do
 end
 
 afkC = plr.Idled:Connect(function()
-    if getgenv().AntiAFK then
-        VU:CaptureController()
-        VU:ClickButton2(Vector2.new())
-    end
+    if getgenv().AntiAFK then VU:CaptureController() VU:ClickButton2(Vector2.new()) end
 end)
 
 errC = GS.ErrorMessageChanged:Connect(function() if getgenv().AutoRejoin then doRejoin() end end)
@@ -310,26 +287,17 @@ local function getPos(o)
     if t then return t.Position end
     local bp = o:FindFirstChildWhichIsA("BasePart", true)
     if bp then return bp.Position end
-    local attrPos = o:GetAttribute("Position") or o:GetAttribute("SpawnPos") or o:GetAttribute("Pos")
-    if typeof(attrPos) == "Vector3" then return attrPos end
-    if typeof(attrPos) == "CFrame" then return attrPos.Position end
     if o:IsA("Model") or o:IsA("BasePart") then return o:GetPivot().Position end
     return nil
 end
 
 local function isEnemyAlive(o)
-    if not o or not o.Parent then return false end
-    local hp = o:GetAttribute("CurrentHP")
-    if hp == nil or hp <= 0 then return false end
-    local st = tostring(o:GetAttribute("State") or ""):lower()
-    if st == "dead" or st == "dying" then return false end
-    return true
+    local hp = o and o.Parent and o:GetAttribute("CurrentHP")
+    return hp ~= nil and hp > 0
 end
 
-local deadMobs = {}
 local function isValidTarget(o, mode)
     if not isEnemyAlive(o) then return false end
-    if deadMobs[o] and tick() < deadMobs[o] then return false end
     local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
     if mode == "money" then return nm == "pig" or nm == "golem" end
     if mode == "robot" then return nm == "robot osh" end
@@ -380,6 +348,19 @@ local function getNearTarget(pos, mode)
     return nO, cnt .. (mode == "money" and " Mobs" or (mode == "robot" and " Robots" or " Bosses"))
 end
 
+local function getMobZones()
+    local z = {}
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("BasePart") then
+            local ln = (v.Name .. " " .. (v.Parent and v.Parent.Name or "")):lower()
+            if (ln:find("pig", 1, true) or ln:find("golem", 1, true)) and not v:IsDescendantOf(workspace:FindFirstChild("Enemies") or game) then
+                table.insert(z, v.Position)
+            end
+        end
+    end
+    return z
+end
+
 local function alive(rt)
     local c = plr.Character
     local h = c and rt and rt.Parent == c and c:FindFirstChildOfClass("Humanoid")
@@ -420,7 +401,7 @@ local function soldierNear(bPos)
     return (nr >= 1), nr, tot
 end
 
-local engagedNames, hoverY, safeSide = {}, 6.5, Vector3.new(35, 10, 0)
+local engagedNames, hoverY, safeSide, zIdx = {}, 6.5, Vector3.new(35, 10, 0), 1
 
 task.spawn(function()
     while gui.Parent and task.wait(0.15) do
@@ -436,23 +417,24 @@ task.spawn(function()
         local o, info = getNearTarget(rt.Position, mode)
         if not o then
             engagedNames = {}
+            if mode == "money" then
+                local zs = getMobZones()
+                if #zs > 0 then
+                    zIdx = (zIdx % #zs) + 1
+                    rt.AssemblyLinearVelocity = Vector3.zero
+                    rt.CFrame = CFrame.new(zs[zIdx] + Vector3.new(0, 12, 0))
+                    if actLbl then actLbl.Text = "Money Farm [Scan " .. zIdx .. "/" .. #zs .. "]" end
+                    task.wait(0.35)
+                    continue
+                end
+            end
             if actLbl then actLbl.Text = baseTxt .. " [" .. info .. "]" end
             continue
         end
         if mode == "money" then
-            local mobT, startHp = tick(), o:GetAttribute("CurrentHP")
             while select(1, getActiveMode()) == "money" and gui.Parent and alive(rt) and isEnemyAlive(o) do
                 local p = getPos(o)
                 if not p then break end
-                local vm = o:FindFirstChild("VisualModel")
-                if tick() - mobT > 0.6 and (not vm or #vm:GetChildren() == 0) then
-                    deadMobs[o] = tick() + 20
-                    break
-                end
-                if tick() - mobT > 2.5 then
-                    deadMobs[o] = tick() + 20
-                    break
-                end
                 if actLbl then actLbl.Text = "Money Farm [" .. tostring(o:GetAttribute("NAME") or o.Name) .. ": " .. tostring(o:GetAttribute("CurrentHP")) .. "]" end
                 equip()
                 rt.AssemblyLinearVelocity = Vector3.zero
@@ -462,10 +444,6 @@ task.spawn(function()
                 if tl then pcall(function() tl:Activate() end) end
                 clk()
                 stickOffset(rt, o, Vector3.new(0, hoverY, 0), 0.35, "money")
-                local nhp = o:GetAttribute("CurrentHP")
-                if nhp and startHp and nhp < startHp then
-                    mobT, startHp = tick(), nhp
-                end
             end
             continue
         end
