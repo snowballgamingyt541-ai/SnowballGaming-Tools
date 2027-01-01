@@ -323,9 +323,11 @@ end
 
 local function isValidTarget(o, mode)
     if not isEnemyAlive(o) then return false end
-    local nm = tostring(o:GetAttribute("NAME") or o:GetAttribute("EnemyType") or o.Name):lower()
-    if mode == "money" then return nm == "pig" or nm == "golem" end
-    if mode == "robot" then return nm == "robot osh" end
+    local nm = (tostring(o:GetAttribute("NAME") or "") .. " " .. tostring(o:GetAttribute("EnemyType") or "") .. " " .. o.Name):lower()
+    if mode == "money" then
+        return o:GetAttribute("IsBoss") ~= true and (nm:find("pig", 1, true) ~= nil or nm:find("golem", 1, true) ~= nil)
+    end
+    if mode == "robot" then return nm:find("robot osh", 1, true) ~= nil end
     if o:GetAttribute("IsBoss") ~= true then return false end
     if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
