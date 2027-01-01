@@ -59,7 +59,6 @@ local function onTap(f, cb)
         end
     end)
 end
-
 local gui = mk("ScreenGui", gPar, {Name = "SnowballGamingTools", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
 local main = mk("Frame", gui, {Size = UDim2.new(0, 320, 0, 210), Position = UDim2.new(0, 15, 0.5, -105), BackgroundColor3 = Color3.fromRGB(20, 21, 26), BorderSizePixel = 0, Active = false})
 mk("UICorner", main, {CornerRadius = UDim.new(0, 12)})
@@ -96,7 +95,6 @@ local body = mk("Frame", main, {Size = UDim2.new(1, 0, 1, -38), Position = UDim2
 local tBar = mk("Frame", body, {Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 0, 8), BackgroundTransparency = 1, Active = false})
 mk("UIListLayout", tBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center})
 local cHold = mk("Frame", body, {Size = UDim2.new(1, -16, 1, -48), Position = UDim2.new(0, 8, 0, 44), BackgroundTransparency = 1, Active = false})
-
 local tabs, tBtns, tLbls, actT = {}, {}, {}, nil
 local function swTab(n)
     actT = n
@@ -159,7 +157,6 @@ onTap(clsB, function()
     if errC then errC:Disconnect() end
     gui:Destroy()
 end)
-
 local tgl, tglLbl = {}, {}
 local function addTgl(pg, id, txt, cb)
     local st = false
@@ -228,7 +225,6 @@ local function equip()
         end
     end
 end
-
 local function offOtherFarms(act)
     for id, k in pairs({boss = "FarmBoss", boss2 = "FarmBoss2", robot = "FarmRobot", money = "FarmMoney"}) do
         if id ~= act and getgenv()[k] and tgl[id] then
@@ -327,8 +323,6 @@ local function isEnemyAlive(o)
     if hp == nil or hp <= 0 then return false end
     local st = tostring(o:GetAttribute("State") or ""):lower()
     if st == "dead" or st == "dying" then return false end
-    local vm = o:FindFirstChild("VisualModel")
-    if vm and #vm:GetChildren() == 0 then return false end
     return true
 end
 
@@ -343,7 +337,6 @@ local function isValidTarget(o, mode)
     if mode == "boss2" and nm:find("world eater", 1, true) then return false end
     return true
 end
-
 task.spawn(function()
     while gui.Parent and task.wait(0.6) do
         local fld = workspace:FindFirstChild("Enemies")
@@ -500,4 +493,3 @@ task.spawn(function()
         if not isEnemyAlive(o) then engagedNames[tKey] = nil end
     end
 end)
-
